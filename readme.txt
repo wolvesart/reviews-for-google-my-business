@@ -284,6 +284,16 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 * The rating summary now shows Google's own average rating and review count (identical to your Business Profile, including ratings left without a comment).
 * Credentials that cannot be decrypted (for example after copying the database to another site) are now reported as missing instead of "configured".
 
+**Accessibility:**
+
+* The review popup is now a real dialog for screen readers: keyboard focus moves into it, stays inside while it is open (Tab / Shift+Tab), and returns to the "Read more" button when it closes (Escape, close button or overlay).
+* "Read more" buttons tell screen reader users whose review they open.
+* Star ratings are announced as text ("Rated 4.8 out of 5") instead of a series of images.
+* Slider arrows are now real buttons, reachable with the keyboard and labelled "Previous review" / "Next review". Slides and pagination dots are labelled, and the visible review is announced when the slide changes.
+* After "Show more" (Masonry layout), keyboard focus moves to the first newly loaded review.
+* Visible focus outline on all interactive elements, and no slide or popup animation for visitors who enabled "reduce motion" in their system.
+* Reviewer photos are now decorative (the name is written right next to them), so screen readers no longer read each name twice.
+
 **Bug Fixes:**
 
 * Fixed: reviewer initials with an accent (e.g. "Élodie") were displayed as a broken character.
@@ -478,7 +488,7 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 == Upgrade Notice ==
 
 = 1.2.0 =
-Reviews now synchronize automatically every day (configurable), and reviews deleted on Google are removed from your site.
+Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.
 
 = 1.1.3 =
 Security release: closes REST API access to reviews, stronger credential encryption and OAuth PKCE. Recommended for all users.

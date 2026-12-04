@@ -35,8 +35,14 @@ function initGMBReviewModal() {
 
     if (!modal || !modalBody || !modalTemplates) return;
 
+    const dialog = modal.querySelector('[role="dialog"]') || modal;
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    // Element that opened the modal, focused again on close
+    let opener = null;
+
     // Function to open modal
-    function openModal(reviewIndex) {
+    function openModal(reviewIndex, trigger) {
         // Get the corresponding pre-rendered template
         const template = modalTemplates.querySelector(`[data-review-index="${reviewIndex}"]`);
         if (!template) return;
@@ -44,15 +50,60 @@ function initGMBReviewModal() {
         // Clone template content into modal
         modalBody.innerHTML = template.innerHTML;
 
+        // Name the dialog after the review ("Review by …") for screen readers
+        if (template.dataset.modalLabel) {
+            dialog.setAttribute('aria-label', template.dataset.modalLabel);
+        }
+
+        opener = trigger || document.activeElement;
+
         // Show modal
         modal.classList.add('is-active');
         document.body.style.overflow = 'hidden';
+
+        // Move keyboard focus into the dialog
+        if (closeBtn) {
+            closeBtn.focus();
+        } else {
+            dialog.focus();
+        }
     }
 
     // Function to close modal
     function closeModal() {
+        if (!modal.classList.contains('is-active')) return;
+
         modal.classList.remove('is-active');
         document.body.style.overflow = '';
+
+        // Give focus back to the "Read more" button that opened the modal
+        if (opener && document.contains(opener)) {
+            opener.focus();
+        }
+        opener = null;
+    }
+
+    // Keep Tab / Shift+Tab inside the open dialog (focus trap)
+    function trapFocus(e) {
+        const focusables = Array.from(dialog.querySelectorAll(focusableSelector))
+            .filter(el => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
     }
 
     // Event delegation for "Read more" buttons, so cards appended later
@@ -62,8 +113,8 @@ function initGMBReviewModal() {
         if (!button) return;
 
         e.preventDefault();
-        const reviewIndex = parseInt(button.getAttribute('data-review-index'));
-        openModal(reviewIndex);
+        const reviewIndex = parseInt(button.getAttribute('data-review-index'), 10);
+        openModal(reviewIndex, button);
     });
 
     // Event listener for close button
@@ -76,10 +127,14 @@ function initGMBReviewModal() {
         overlay.addEventListener('click', closeModal);
     }
 
-    // Close modal with Escape key
+    // Keyboard: Escape closes, Tab stays inside the dialog
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-active')) {
+        if (!modal.classList.contains('is-active')) return;
+
+        if (e.key === 'Escape') {
             closeModal();
+        } else if (e.key === 'Tab') {
+            trapFocus(e);
         }
     });
 }

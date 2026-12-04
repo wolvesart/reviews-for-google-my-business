@@ -1386,3 +1386,34 @@ msgstr ""
 
 msgid "Disabled (manual sync only)"
 msgstr ""
+
+#, php-format
+msgid "Rated %s out of 5"
+msgstr ""
+
+msgid "Previous review"
+msgstr ""
+
+msgid "Next review"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "carousel"
+msgstr ""
+
+msgid "review"
+msgstr ""
+
+msgid "Review {{index}} of {{slidesLength}}"
+msgstr ""
+
+msgid "Go to review {{index}}"
+msgstr ""
+
+msgid "This is the first review"
+msgstr ""
+
+msgid "This is the last review"
+msgstr ""

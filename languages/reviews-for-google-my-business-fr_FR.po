@@ -1572,3 +1572,34 @@ msgstr "Une fois par semaine"
 
 msgid "Disabled (manual sync only)"
 msgstr "Désactivée (synchronisation manuelle uniquement)"
+
+#, php-format
+msgid "Rated %s out of 5"
+msgstr "Noté %s sur 5"
+
+msgid "Previous review"
+msgstr "Avis précédent"
+
+msgid "Next review"
+msgstr "Avis suivant"
+
+msgid "Review"
+msgstr "Avis"
+
+msgid "carousel"
+msgstr "carrousel"
+
+msgid "review"
+msgstr "avis"
+
+msgid "Review {{index}} of {{slidesLength}}"
+msgstr "Avis {{index}} sur {{slidesLength}}"
+
+msgid "Go to review {{index}}"
+msgstr "Aller à l'avis {{index}}"
+
+msgid "This is the first review"
+msgstr "Ceci est le premier avis"
+
+msgid "This is the last review"
+msgstr "Ceci est le dernier avis"

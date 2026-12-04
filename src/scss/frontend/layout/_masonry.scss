@@ -88,8 +88,15 @@
     background-color: color-mix(in srgb, var(--gmb-color-show-more) 20%, transparent);
   }
 
-  &:disabled {
+  // Loading state (aria-busy keeps keyboard focus, unlike disabled)
+  &:disabled,
+  &[aria-busy="true"] {
     opacity: 0.6;
     cursor: wait;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gmb-color-show-more);
+    outline-offset: 3px;
   }
 }

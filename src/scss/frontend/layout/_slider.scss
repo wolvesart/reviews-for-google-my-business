@@ -63,17 +63,30 @@
 }
 
 // Navigation
+// Real <button> elements; the arrow icon is drawn by an inner span so the CSS
+// mask does not clip the focus outline of the button itself
 .gmb-swiper-button-prev,
 .gmb-swiper-button-next {
-  content: "";
+  // Neutralize theme/browser button styles
+  appearance: none;
+  -webkit-appearance: none;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  line-height: 0;
+  border-radius: 4px;
+
+  // 42px click/tap area; the 18px icon sits against the outer edge, exactly
+  // where the former 18px arrow was
+  box-sizing: border-box;
   display: none;
-  mask-size: contain !important;
-  mask-repeat: no-repeat !important;
-  width: 18px;
-  height: 18px;
-  padding: 12px;
-  background-color: var(--gmb-color-accent);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='m7.44 19 7-7-7-7L8.5 3.94l7.53 7.53a.75.75 0 0 1 0 1.06L8.5 20.06 7.44 19Z' clip-rule='evenodd'/%3E%3C/svg%3E%0A");
+  align-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0 !important;
   transition: all 0.3s ease;
   position: absolute;
   top: 50%;
@@ -81,12 +94,28 @@
   transform: translateY(-50%);
   z-index: 1;
 
-  &:hover {
+  .gmb-swiper-arrow {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background-color: var(--gmb-color-accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='m7.44 19 7-7-7-7L8.5 3.94l7.53 7.53a.75.75 0 0 1 0 1.06L8.5 20.06 7.44 19Z' clip-rule='evenodd'/%3E%3C/svg%3E%0A");
+    mask-size: contain !important;
+    mask-repeat: no-repeat !important;
+    transition: background-color 0.3s ease;
+  }
+
+  &:hover .gmb-swiper-arrow {
     background-color: rgba(255, 255, 255, 0.2);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--gmb-color-accent);
+    outline-offset: 2px;
+  }
+
   @media (min-width: map-get($breakpoints, tablet)) {
-    display: inline-block;
+    display: flex;
   }
 
   // Swiper adds this class (watchOverflow) when all slides fit in the view:
@@ -105,11 +134,17 @@
 
 .gmb-swiper-button-prev {
   left: 0;
-  transform: scaleX(-1);
+  justify-content: flex-start;
+
+  // Mirror the icon only (mirroring the button dropped its vertical centering)
+  .gmb-swiper-arrow {
+    transform: scaleX(-1);
+  }
 }
 
 .gmb-swiper-button-next {
   right: 0;
+  justify-content: flex-end;
 }
 
 // Pagination
@@ -147,6 +182,12 @@
     &-active {
       background-color: var(--gmb-color-accent);
       opacity: 1;
+    }
+
+    // Focusable with the A11y module
+    &:focus-visible {
+      outline: 2px solid var(--gmb-color-accent);
+      outline-offset: 2px;
     }
   }
 }

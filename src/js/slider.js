@@ -3,7 +3,14 @@
 
 // Import Swiper and modules (using require for compatibility)
 const Swiper = require('swiper').default;
-const { Navigation, Pagination } = require('swiper/modules');
+const { Navigation, Pagination, A11y } = require('swiper/modules');
+
+// Translated screen reader messages (wp_localize_script → wgmbrSlider)
+const sliderI18n = (window.wgmbrSlider && window.wgmbrSlider.i18n) || {};
+
+// Visitors who asked their system to reduce motion get instant slide changes
+const prefersReducedMotion = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Ask app.js to re-evaluate which reviews need a "Read more" button.
 // Deferred to the next frame so the browser has applied Swiper's new slide
@@ -64,7 +71,21 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
     new Swiper('.gmb-reviews-swiper', {
-        modules: [Navigation, Pagination],
+        modules: [Navigation, Pagination, A11y],
+
+        // Screen readers: live announcement of the visible review, labelled
+        // slides ("Review 2 of 8") and pagination dots ("Go to review 2")
+        a11y: {
+            enabled: true,
+            containerRoleDescriptionMessage: sliderI18n.carousel || 'carousel',
+            itemRoleDescriptionMessage: sliderI18n.slide || 'review',
+            slideLabelMessage: sliderI18n.slideLabel || 'Review {{index}} of {{slidesLength}}',
+            paginationBulletMessage: sliderI18n.bullet || 'Go to review {{index}}',
+            prevSlideMessage: sliderI18n.prev || 'Previous review',
+            nextSlideMessage: sliderI18n.next || 'Next review',
+            firstSlideMessage: sliderI18n.first || 'This is the first review',
+            lastSlideMessage: sliderI18n.last || 'This is the last review',
+        },
 
         // Slides per view
         slidesPerView: 1,
@@ -144,7 +165,7 @@ document.addEventListener('DOMContentLoaded', function() {
         longSwipesMs: 300,
 
         // Hardware acceleration
-        speed: 300,
+        speed: prefersReducedMotion ? 0 : 300,
         observer: true,
         observeParents: true,
     });

@@ -87,6 +87,23 @@ function wgmbr_enqueue_frontend_scripts() {
             WGMBR_VERSION,
             true
         );
+
+        // Screen reader messages of the carousel ({{index}} and {{slidesLength}}
+        // are replaced by Swiper and must be kept as-is in translations)
+        wp_localize_script('wgmbr-frontend-slider', 'wgmbrSlider', array(
+            'i18n' => array(
+                'carousel' => __('carousel', 'reviews-for-google-my-business'),
+                'slide' => __('review', 'reviews-for-google-my-business'),
+                /* translators: keep {{index}} and {{slidesLength}} unchanged */
+                'slideLabel' => __('Review {{index}} of {{slidesLength}}', 'reviews-for-google-my-business'),
+                /* translators: keep {{index}} unchanged */
+                'bullet' => __('Go to review {{index}}', 'reviews-for-google-my-business'),
+                'prev' => __('Previous review', 'reviews-for-google-my-business'),
+                'next' => __('Next review', 'reviews-for-google-my-business'),
+                'first' => __('This is the first review', 'reviews-for-google-my-business'),
+                'last' => __('This is the last review', 'reviews-for-google-my-business'),
+            ),
+        ));
     }
 }
 
@@ -280,6 +297,22 @@ add_shortcode('wgmbr_reviews', 'wgmbr_reviews_shortcode');
 // ============================================================================
 
 /**
+ * Accessible text for a star rating ("Rated 4.5 out of 5")
+ * Used as aria-label of the .gmb-stars container (role="img"): the star
+ * spans themselves are purely visual
+ *
+ * @param float $rating Rating (0-5)
+ * @return string Plain text (escape on output)
+ */
+function wgmbr_get_rating_label($rating) {
+    $rating = (float) $rating;
+    $decimals = (floor($rating) == $rating) ? 0 : 1;
+
+    /* translators: %s: rating, e.g. "4" or "4.8" */
+    return sprintf(__('Rated %s out of 5', 'reviews-for-google-my-business'), number_format_i18n($rating, $decimals));
+}
+
+/**
  * Generate stars HTML
  */
 function wgmbr_render_stars($rating) {
@@ -345,7 +378,11 @@ function wgmbr_render_modal_templates($reviews, $start_index = 0) {
         $wgmbr_is_modal = true;
         $wgmbr_parsed_item = $wgmbr_review;
         ?>
-        <div class="gmb-modal-template" data-review-index="<?php echo absint($wgmbr_review_index); ?>">
+        <div class="gmb-modal-template" data-review-index="<?php echo absint($wgmbr_review_index); ?>"
+             data-modal-label="<?php
+                /* translators: %s: Reviewer name */
+                echo esc_attr(sprintf(__('Review by %s', 'reviews-for-google-my-business'), $wgmbr_review->name));
+             ?>">
             <?php include WGMBR_PLUGIN_DIR . 'templates/review-card.php'; ?>
         </div>
         <?php

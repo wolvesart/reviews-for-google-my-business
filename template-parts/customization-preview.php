@@ -77,7 +77,7 @@ if (empty($wgmbr_preview_reviews)) {
          style="<?php echo esc_attr($wgmbr_preview_style); ?>">
 
         <div class="gmb-reviews-summary">
-            <span class="gmb-rating-number"><?php echo esc_html(number_format($wgmbr_preview_average, 1)); ?></span>
+            <span class="gmb-rating-number"><?php echo esc_html(number_format_i18n($wgmbr_preview_average, 1)); ?></span>
             <div class="gmb-overall-rating">
                 <div class="gmb-stars">
                     <?php echo wp_kses_post(wgmbr_render_stars($wgmbr_preview_average)); ?>

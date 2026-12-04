@@ -61,15 +61,19 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function append(data) {
+        let firstNewItem = null;
+
         if (data.html) {
             const previousCount = grid.children.length;
             grid.insertAdjacentHTML('beforeend', data.html);
 
             // Staggered entrance animation on the appended cards only
-            Array.from(grid.children).slice(previousCount).forEach((item, i) => {
+            const newItems = Array.from(grid.children).slice(previousCount);
+            newItems.forEach((item, i) => {
                 item.style.animationDelay = (i * 60) + 'ms';
                 item.classList.add('is-appearing');
             });
+            firstNewItem = newItems[0] || null;
         }
 
         if (modalTemplates && data.modals) {
@@ -82,17 +86,24 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (data.has_more) {
-            showMoreBtn.disabled = false;
+            showMoreBtn.removeAttribute('aria-busy');
             showMoreBtn.textContent = originalLabel;
             // Warm up the following batch right away
             prefetch();
         } else if (showMoreWrapper) {
             showMoreWrapper.remove();
         }
+
+        // Keyboard and screen reader users continue reading from the first new
+        // review (the button may just have been removed, which would drop focus)
+        if (firstNewItem) {
+            firstNewItem.setAttribute('tabindex', '-1');
+            firstNewItem.focus({ preventScroll: true });
+        }
     }
 
     function fail() {
-        showMoreBtn.disabled = false;
+        showMoreBtn.removeAttribute('aria-busy');
         showMoreBtn.textContent = (window.wgmbrFront && wgmbrFront.i18n.error) || originalLabel;
 
         setTimeout(() => {
@@ -101,6 +112,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     showMoreBtn.addEventListener('click', function() {
+        // Ignore clicks while a batch is loading
+        if (showMoreBtn.getAttribute('aria-busy') === 'true') return;
+
         // Instant path: the batch is already prefetched
         if (nextBatch) {
             const data = nextBatch;
@@ -109,7 +123,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        showMoreBtn.disabled = true;
+        // aria-busy instead of disabled: a disabled button loses keyboard focus
+        showMoreBtn.setAttribute('aria-busy', 'true');
         showMoreBtn.textContent = (window.wgmbrFront && wgmbrFront.i18n.loading) || 'Loading...';
 
         // If a prefetch is in flight, wait for it instead of doubling the request
