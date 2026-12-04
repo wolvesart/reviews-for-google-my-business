@@ -1,31 +1,104 @@
 <?php
+/**
+ * Documentation tab — step-by-step Google API setup guide
+ *
+ * Order matters: Google's review of the access request takes up to 14 days,
+ * so it is requested right after the project is created (step 2) and the
+ * rest is done while waiting.
+ */
+
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
+
+/**
+ * External link opening in a new tab, announced to screen readers
+ */
+$wgmbr_doc_link = function ($url, $label) {
+    return '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($label)
+        . '<span class="screen-reader-text"> ' . esc_html__('(opens in a new tab)', 'reviews-for-google-my-business') . '</span></a>';
+};
+$wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 ?>
 <div class="title">
     <h2><?php esc_html_e('Google API Configuration Guide', 'reviews-for-google-my-business'); ?></h2>
-    <p><?php esc_html_e('This process requires a Google Cloud Console account. The complete setup takes approximately 15 minutes. Step 4 requires validation from Google which can take 1-3 business days.', 'reviews-for-google-my-business'); ?></p>
+    <p><?php esc_html_e('About 20 minutes of work, plus Google\'s review of your access request, which takes up to 14 days. Do steps 1 and 2 right away: you can do the rest while waiting for Google\'s answer.', 'reviews-for-google-my-business'); ?></p>
 </div>
-<div class="card-list">
-    <!-- STEP 1: Create Google Cloud Project -->
-    <div class="card">
-        <h3><?php esc_html_e('1. Create a Google Cloud Console Account and Project', 'reviews-for-google-my-business'); ?></h3>
 
-        <h4><?php esc_html_e('Access Google Cloud Console', 'reviews-for-google-my-business'); ?></h4>
+<div class="card-list">
+
+    <!-- Progress -->
+    <div class="card">
+        <h3><?php esc_html_e('Where are you?', 'reviews-for-google-my-business'); ?></h3>
+        <?php
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every value is escaped in wgmbr_get_setup_checklist_html()
+        echo wgmbr_get_setup_checklist_html();
+        ?>
+    </div>
+
+    <!-- AI assistant -->
+    <div class="card" id="wgmbr-doc-ai">
+        <h3><?php esc_html_e('Let an AI assistant guide you', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php esc_html_e('If you use an AI assistant that can act in your browser (through a browser extension), copy this prompt and give it to the assistant. It is already filled in with your website address and redirect URI. The assistant does the clicks in Google Cloud with you; you sign in yourself and approve each form before it is sent.', 'reviews-for-google-my-business'); ?></p>
+
+        <label for="wgmbr-ai-prompt" class="screen-reader-text"><?php esc_html_e('Prompt for an AI assistant', 'reviews-for-google-my-business'); ?></label>
+        <textarea id="wgmbr-ai-prompt" class="gmb-ai-prompt large-text code" rows="14" readonly><?php echo esc_textarea(wgmbr_get_ai_setup_prompt()); ?></textarea>
+
+        <p class="button-wrapper">
+            <button type="button" class="button button-primary" data-gmb-copy="wgmbr-ai-prompt">
+                <?php esc_html_e('Copy the prompt', 'reviews-for-google-my-business'); ?>
+            </button>
+            <span class="gmb-copy-status" role="status"></span>
+        </p>
+
+        <div class="gmb-notice warning">
+            <p><?php esc_html_e('Stay in front of the screen while the assistant works: it acts with your Google account. It never needs your password, and the Client Secret should never be pasted in the conversation.', 'reviews-for-google-my-business'); ?></p>
+        </div>
+    </div>
+
+    <!-- Prerequisites -->
+    <div class="card" id="wgmbr-doc-prerequisites">
+        <h3><?php esc_html_e('Before you start', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php esc_html_e('Google only grants access to the Business Profile APIs when these conditions are met:', 'reviews-for-google-my-business'); ?></p>
+        <ul class="gmb-check-list">
+            <li><?php echo wp_kses_post(__('Your Business Profile is <strong>verified and has been active for more than 60 days</strong>.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('The profile shows <strong>a website representing the business</strong>.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('You use the <strong>Google account that owns or manages the profile</strong>. Agencies: your client must make the access request with their own account and project.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('Your WordPress site uses <strong>HTTPS</strong> (required to save the credentials).', 'reviews-for-google-my-business')); ?></li>
+        </ul>
+        <p>
+            <?php
+            printf(
+                /* translators: %s: link to Google's prerequisites page */
+                esc_html__('Official reference: %s.', 'reviews-for-google-my-business'),
+                wp_kses_post($wgmbr_doc_link(WGMBR_PREREQS_URL, __('Google Business Profile API prerequisites', 'reviews-for-google-my-business')))
+            );
+            ?>
+        </p>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="card" id="wgmbr-doc-step-1">
+        <h3><?php esc_html_e('1. Create a Google Cloud project', 'reviews-for-google-my-business'); ?></h3>
         <ol>
             <li>
                 <?php
-                /* translators: %s: URL to Google Cloud Console */
-                printf(wp_kses_post(__('Go to <a href="%s" target="_blank">Google Cloud Console</a>', 'reviews-for-google-my-business')), esc_url('https://console.cloud.google.com/')); ?></li>
-            <li><?php esc_html_e('Sign in with your Google account (Gmail).', 'reviews-for-google-my-business'); ?></li>
-        </ol>
-
-        <h4><?php esc_html_e('Create a New Project', 'reviews-for-google-my-business'); ?></h4>
-        <ol>
-            <li><?php esc_html_e('In the top navigation bar, click on the project dropdown (it may say "Select a project" if you\'re new).', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('Click on <strong>"New Project"</strong> in the top right corner of the modal.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php esc_html_e('Enter a project name (example: "My Business Reviews" or "WordPress GMB API"). You can leave the organization field empty if you don\'t have one.', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('Click <strong>"Create"</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php esc_html_e('Wait a few seconds for the project to be created, then select it from the project dropdown.', 'reviews-for-google-my-business'); ?></li>
+                printf(
+                    /* translators: %s: link to Google Cloud Console */
+                    esc_html__('Open %s and sign in with the Google account that manages your Business Profile.', 'reviews-for-google-my-business'),
+                    wp_kses_post($wgmbr_doc_link('https://console.cloud.google.com/projectcreate', __('Google Cloud Console → New project', 'reviews-for-google-my-business')))
+                );
+                ?>
+            </li>
+            <li><?php esc_html_e('Enter a project name (e.g. "My website reviews"). Leave the organization empty if you do not have one.', 'reviews-for-google-my-business'); ?></li>
+            <li><?php echo wp_kses_post(__('Click <strong>"Create"</strong>, wait a few seconds, then select the project in the top bar.', 'reviews-for-google-my-business')); ?></li>
+            <li>
+                <?php
+                printf(
+                    /* translators: %s: link to the Google Cloud dashboard */
+                    wp_kses_post(__('On the %s, write down the <strong>Project number</strong> (12 digits, "Project info" card). You need it for step 2.', 'reviews-for-google-my-business')),
+                    wp_kses_post($wgmbr_doc_link('https://console.cloud.google.com/home/dashboard', __('project dashboard', 'reviews-for-google-my-business')))
+                );
+                ?>
+            </li>
         </ol>
 
         <div class="gmb-notice warning">
@@ -35,222 +108,200 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
         </div>
     </div>
 
-    <!-- STEP 2: Configure OAuth Consent Screen -->
-    <div class="card">
-        <h3><?php esc_html_e('2. Configure OAuth Consent Screen', 'reviews-for-google-my-business'); ?></h3>
-        <p><?php esc_html_e('Before creating credentials, you must configure the OAuth consent screen. This is what users will see when authorizing your application to access their Google My Business data.', 'reviews-for-google-my-business'); ?></p>
-
-        <h4><?php esc_html_e('Initial Configuration', 'reviews-for-google-my-business'); ?></h4>
+    <!-- STEP 2 -->
+    <div class="card" id="wgmbr-doc-step-2">
+        <h3><?php esc_html_e('2. Request access to the Business Profile API (do it now)', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php esc_html_e('The Business Profile APIs are restricted: without Google\'s approval, every request is refused, even with a correct configuration. Approval is granted per Google Cloud project.', 'reviews-for-google-my-business'); ?></p>
         <ol>
-            <li><?php echo wp_kses_post(__('In the left sidebar menu, go to <strong>"APIs & Services → OAuth consent screen"</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('You have a screen with "Google Auth Platform not configured yet" and a button <strong>"Get started"</strong>. Click the button.', 'reviews-for-google-my-business')); ?></li>
             <li>
-                <?php echo wp_kses_post(__('Fill the project configuration and click on <strong>"Create"</strong>', 'reviews-for-google-my-business')); ?>
+                <?php
+                printf(
+                    /* translators: %s: link to the access request form */
+                    esc_html__('Open the %s.', 'reviews-for-google-my-business'),
+                    wp_kses_post($wgmbr_doc_link(WGMBR_ACCESS_FORM_URL, __('Business Profile API contact form', 'reviews-for-google-my-business')))
+                );
+                ?>
+            </li>
+            <li><?php echo wp_kses_post(__('In the drop-down menu, choose <strong>"Application for Basic API Access"</strong>.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('Fill in the form: the email of the profile owner or manager, the business name, the website shown on the profile and the <strong>Project number</strong> from step 1.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('Click <strong>"Send"</strong>. Google answers by email, within 14 days.', 'reviews-for-google-my-business')); ?></li>
+        </ol>
+        <div class="gmb-notice info">
+            <p><?php esc_html_e('How to know whether you are approved: in Google Cloud, open the "Quotas" page of the "My Business Account Management API" (step 5). 0 requests per minute = not approved yet; 300 = approved. Never ask for a quota increase: it is not the same procedure.', 'reviews-for-google-my-business'); ?></p>
+        </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card" id="wgmbr-doc-step-3">
+        <h3><?php esc_html_e('3. Configure the consent screen and publish the app', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php esc_html_e('This is the screen Google shows when you connect the plugin to your account.', 'reviews-for-google-my-business'); ?></p>
+        <ol>
+            <li>
+                <?php
+                printf(
+                    /* translators: %s: link to Google Auth Platform */
+                    wp_kses_post(__('Open %s and click <strong>"Get started"</strong>.', 'reviews-for-google-my-business')),
+                    wp_kses_post($wgmbr_doc_link('https://console.cloud.google.com/auth/overview', __('Google Auth Platform', 'reviews-for-google-my-business')))
+                );
+                ?>
+            </li>
+            <li>
+                <?php echo wp_kses_post(__('Fill in the configuration and click <strong>"Create"</strong>:', 'reviews-for-google-my-business')); ?>
                 <div class="config-table">
                     <table>
                         <tr>
                             <th><?php esc_html_e('App information', 'reviews-for-google-my-business'); ?></th>
-                            <td>
-                                <p><?php esc_html_e('App name : [Enter a name for your application (e.g., "My website reviews")].', 'reviews-for-google-my-business'); ?></p>
-                                <p><?php esc_html_e('Support email : [Select your email address from the dropdown.]', 'reviews-for-google-my-business'); ?></p>
-                            </td>
+                            <td><p><?php esc_html_e('App name: the name of your website. Support email: your email address.', 'reviews-for-google-my-business'); ?></p></td>
                         </tr>
                         <tr>
                             <th><?php esc_html_e('Audience', 'reviews-for-google-my-business'); ?></th>
-                            <td>
-                                <p><?php esc_html_e('Choose : "External" (if you have a Google Workspace account choose "Internal")', 'reviews-for-google-my-business'); ?></p>
-                            </td>
+                            <td><p><?php esc_html_e('Choose : "External" (if you have a Google Workspace account choose "Internal")', 'reviews-for-google-my-business'); ?></p></td>
+                        </tr>
+                        <tr>
+                            <th><?php esc_html_e('Contact information', 'reviews-for-google-my-business'); ?></th>
+                            <td><p><?php esc_html_e('Your email address, then accept the Google API Services User Data Policy.', 'reviews-for-google-my-business'); ?></p></td>
                         </tr>
                     </table>
                 </div>
             </li>
+            <li><?php echo wp_kses_post(__('"External" audience only: in <strong>"Audience"</strong>, click <strong>"Publish app"</strong> and confirm.', 'reviews-for-google-my-business')); ?></li>
         </ol>
 
-        <h4><?php esc_html_e('Add Test Users (If you have Google Workspace account, skip this step)', 'reviews-for-google-my-business'); ?></h4>
-        <ol>
-            <li><?php echo wp_kses_post(__('In the left sidebar, go to <strong>"Google Auth Platform → Audience"</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('In the <strong>"Test users"</strong> section, click <strong>"+ Add test user"</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php esc_html_e('Add the Gmail address(es) that manage your Google My Business account.', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('Click <strong>"Save"</strong>.', 'reviews-for-google-my-business')); ?></li>
-        </ol>
+        <div class="gmb-notice warning">
+            <p><?php esc_html_e('Why publish? An app left in "Testing" mode is disconnected by Google after 7 days: the automatic synchronization would stop every week. Publishing does not make anything public: only Google accounts that manage your profile can use the connection.', 'reviews-for-google-my-business'); ?></p>
+        </div>
+        <p><?php esc_html_e('When you connect, Google may display "Google hasn\'t verified this app": it is your own app. Click "Advanced", then "Go to … (unsafe)" to continue.', 'reviews-for-google-my-business'); ?></p>
     </div>
 
-    <!-- STEP 3: Create OAuth 2.0 Credentials -->
-    <div class="card">
-        <h3><?php esc_html_e('3. Create OAuth 2.0 Client ID and Configure Scopes', 'reviews-for-google-my-business'); ?></h3>
-        <p><?php esc_html_e('Now you\'ll create the Client ID and Client Secret that the plugin needs to connect to Google\'s APIs, and configure the necessary scopes.', 'reviews-for-google-my-business'); ?></p>
-
-        <h4><?php esc_html_e('Start Creating OAuth Client', 'reviews-for-google-my-business'); ?></h4>
-        <ul>
-            <li><?php echo wp_kses_post(__('<strong>Option 1:</strong> Click the <strong>"Create OAuth client"</strong> button from the OAuth Consent Screen page.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('<strong>Option 2:</strong> Go to <strong>"APIs & Services" → "Credentials"</strong>, then click <strong>"+ CREATE CREDENTIALS" → "OAuth client ID"</strong>.', 'reviews-for-google-my-business')); ?></li>
-        </ul>
-
-        <h4><?php esc_html_e('Configure Client Details', 'reviews-for-google-my-business'); ?></h4>
+    <!-- STEP 4 -->
+    <div class="card" id="wgmbr-doc-step-4">
+        <h3><?php esc_html_e('4. Create the OAuth client and save the credentials', 'reviews-for-google-my-business'); ?></h3>
         <ol>
-            <li><?php echo wp_kses_post(__('Fill the OAuth client ID configuration and click on <strong>"Create"</strong>', 'reviews-for-google-my-business')); ?>
+            <li>
+                <?php
+                printf(
+                    /* translators: %s: link to the OAuth client creation page */
+                    esc_html__('Open %s.', 'reviews-for-google-my-business'),
+                    wp_kses_post($wgmbr_doc_link('https://console.cloud.google.com/auth/clients/create', __('Google Auth Platform → Clients → Create client', 'reviews-for-google-my-business')))
+                );
+                ?>
+            </li>
+            <li>
+                <?php echo wp_kses_post(__('Fill the OAuth client ID configuration and click on <strong>"Create"</strong>', 'reviews-for-google-my-business')); ?>
                 <div class="config-table">
                     <table>
                         <tr>
                             <th><?php esc_html_e('Application type', 'reviews-for-google-my-business'); ?></th>
-                            <td>
-                                <p><?php echo wp_kses_post(__('Select <strong>"Web application"</strong>', 'reviews-for-google-my-business')); ?></p>
-                            </td>
+                            <td><p><?php echo wp_kses_post(__('Select <strong>"Web application"</strong>', 'reviews-for-google-my-business')); ?></p></td>
                         </tr>
                         <tr>
                             <th><?php esc_html_e('Name', 'reviews-for-google-my-business'); ?></th>
-                            <td>
-                                <p><?php esc_html_e('Give it a descriptive name ("WordPress GMB Reviews Plugin")', 'reviews-for-google-my-business'); ?></p>
-                            </td>
+                            <td><p><?php esc_html_e('Give it a descriptive name ("WordPress GMB Reviews Plugin")', 'reviews-for-google-my-business'); ?></p></td>
                         </tr>
                         <tr>
                             <th><?php esc_html_e('Authorized redirect URIs', 'reviews-for-google-my-business'); ?></th>
                             <td>
-                                <p><?php echo wp_kses_post(__('Click <strong>"+ ADD URI"</strong>', 'reviews-for-google-my-business')); ?></p>
-                                <p><?php echo wp_kses_post(__('Copy and paste the Redirect URI :', 'reviews-for-google-my-business')); ?><p>
-                                    <code><?php echo esc_attr(admin_url('admin.php?page=wgmbr-settings&wgmbr_auth=1')); ?></code>
+                                <p><?php echo wp_kses_post(__('Click <strong>"+ ADD URI"</strong> and paste exactly:', 'reviews-for-google-my-business')); ?></p>
+                                <p class="gmb-copy-field">
+                                    <label for="wgmbr-doc-redirect-uri" class="screen-reader-text"><?php esc_html_e('Authorized redirect URIs', 'reviews-for-google-my-business'); ?></label>
+                                    <input type="text" id="wgmbr-doc-redirect-uri" class="large-text code" value="<?php echo esc_attr($wgmbr_redirect_uri); ?>" readonly>
+                                    <button type="button" class="button" data-gmb-copy="wgmbr-doc-redirect-uri"><?php esc_html_e('Copy', 'reviews-for-google-my-business'); ?></button>
+                                    <span class="gmb-copy-status" role="status"></span>
+                                </p>
                             </td>
                         </tr>
                     </table>
                 </div>
             </li>
-            <li><?php echo wp_kses_post(__('A modal will appear with your <strong>Client ID</strong> and <strong>Client Secret</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('Copy your Client ID and client Secret and save in safe place, be careful you can copy Client Secret only once !', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('Go back to the plugin and go to the <strong>"Configuration"</strong> page and paste your client ID/Secret into the specific fields', 'reviews-for-google-my-business')); ?></li>
-        </ol>
-
-        <div class="gmb-notice warning">
-            <p>
-                <?php esc_html_e('If you lose your customer secret code, you can create a new one on the "Add a secret code" configuration page. A new secret code will then be generated. If it is no longer in use, delete the old one.', 'reviews-for-google-my-business'); ?>
-            </p>
-        </div>
-
-
-    </div>
-
-    <!-- STEP 4: Request Access to Google My Business API -->
-    <div class="card">
-        <h3><?php esc_html_e('4. Request Access to Google My Business API', 'reviews-for-google-my-business'); ?></h3>
-
-        <div class="gmb-notice warning">
-            <p>
-                <strong><?php esc_html_e('Important:', 'reviews-for-google-my-business'); ?></strong> <?php esc_html_e('The Google My Business API (also called Google Business Profile API) is restricted and requires explicit approval from Google. This is a mandatory step and can take 1-3 business days.', 'reviews-for-google-my-business'); ?>
-            </p>
-        </div>
-
-        <h4><?php esc_html_e('Why is this step necessary?', 'reviews-for-google-my-business'); ?></h4>
-        <p><?php esc_html_e('Google has restricted access to the Business Profile APIs to prevent abuse. Even though you\'ve created a project and credentials, you won\'t be able to access business reviews until Google approves your project.', 'reviews-for-google-my-business'); ?></p>
-
-        <h4><?php esc_html_e('Submit the Access Request Form', 'reviews-for-google-my-business'); ?></h4>
-        <ol>
-            <li><?php
-                /* translators: %s: URL to Google Business Profile API request form */
-                printf(wp_kses_post(__('Go to the <a href="%s" target="_blank">Google Business Profile API Access Request Form</a>.', 'reviews-for-google-my-business')), esc_url('https://support.google.com/business/contact/api_default')); ?></li>
-            <li><?php echo wp_kses_post(__('In the section "How can we help you?", select <strong>"Request for basic access to API"</strong>', 'reviews-for-google-my-business')); ?>
-            <li><?php echo wp_kses_post(__('Fill rest of the request form and click on <strong>"Send"</strong>', 'reviews-for-google-my-business')); ?></li>
-            <li><?php esc_html_e('Sign in with the same Google account you used to create the Cloud Console project.', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('Fill out the form and ask for <strong>Application For Basic API Access</strong>', 'reviews-for-google-my-business')); ?></li>
-
-            <li><?php esc_html_e('Submit the form.', 'reviews-for-google-my-business'); ?></li>
-        </ol>
-
-        <h4><?php esc_html_e('Wait for Google\'s Approval', 'reviews-for-google-my-business'); ?></h4>
-        <p><?php esc_html_e('Google will review your request. This typically takes 1-3 business days, but can sometimes take longer.', 'reviews-for-google-my-business'); ?></p>
-
-        <h4><?php esc_html_e('Enable the Google Business Profile API', 'reviews-for-google-my-business'); ?></h4>
-        <p><?php esc_html_e('Once you receive approval, you need to enable the API:', 'reviews-for-google-my-business'); ?></p>
-
-        <ol>
-            <li><?php
+            <li><?php echo wp_kses_post(__('Google displays your <strong>Client ID</strong> and <strong>Client Secret</strong>. Copy them now: the secret is shown only once.', 'reviews-for-google-my-business')); ?></li>
+            <li>
+                <?php
                 printf(
-                    /* translators: %s: Google Cloud Console link */
-                    esc_html__('Go back to %s.', 'reviews-for-google-my-business'),
-                    '<a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a>'
+                    /* translators: %s: link to the credentials card of the Configuration tab */
+                    esc_html__('Paste them in %s and save.', 'reviews-for-google-my-business'),
+                    '<a href="#wgmbr-card-credentials">' . esc_html__('Configuration → 1. Google API Configuration', 'reviews-for-google-my-business') . '</a>'
                 );
-            ?></li>
-            <li><?php esc_html_e('Make sure your project is selected in the top navigation bar.', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('In the search bar at the top, type <strong>"Google Business Profile API"</strong>.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('Click on <strong>"Google Business Profile API"</strong> in the results.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('Click the <strong>"ENABLE"</strong> button.', 'reviews-for-google-my-business')); ?></li>
-            <li><?php esc_html_e('Optionally, also enable these related APIs (follow the same process):', 'reviews-for-google-my-business'); ?>
-                <ul>
-                    <li><strong>My Business Account Management API</strong></li>
-                    <li><strong>My Business Business Information API</strong></li>
-                </ul>
+                ?>
             </li>
         </ol>
 
-        <div class="gmb-notice success">
-            <p>
-                <strong><?php esc_html_e('Success!', 'reviews-for-google-my-business'); ?></strong> <?php esc_html_e('Once the APIs are enabled, you can return to this page and complete the authentication by clicking "Connect to Google My Business" above.', 'reviews-for-google-my-business'); ?>
-            </p>
+        <div class="gmb-notice warning">
+            <p><?php esc_html_e('Lost the Client Secret? Open the client in Google Cloud, click "Add secret", paste the new secret in the plugin, then delete the old one.', 'reviews-for-google-my-business'); ?></p>
         </div>
     </div>
 
-    <!-- Quota management -->
-    <div class="card">
-        <h3><?php esc_html_e('🔒 Google Quota Management', 'reviews-for-google-my-business'); ?></h3>
-            <p><?php echo wp_kses_post(__('This plugin uses a “lazy” caching system to minimize Google My Business API calls.<br>The result: you stay <strong>far below Google’s quotas</strong> (600 requests/minute).', 'reviews-for-google-my-business')); ?></p>
+    <!-- STEP 5 -->
+    <div class="card" id="wgmbr-doc-step-5">
+        <h3><?php esc_html_e('5. Once approved: enable the APIs', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php esc_html_e('When Google has approved your request, open each API below (with your project selected) and click "Enable":', 'reviews-for-google-my-business'); ?></p>
+        <ul class="gmb-check-list">
+            <?php foreach (wgmbr_get_required_apis() as $wgmbr_service => $wgmbr_api_url): ?>
+                <li><?php echo wp_kses_post($wgmbr_doc_link($wgmbr_api_url, wgmbr_get_api_service_label($wgmbr_service))); ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <p><?php esc_html_e('The "Google My Business API" (reviews) may only appear once the access is approved. Enabling takes effect within a few minutes.', 'reviews-for-google-my-business'); ?></p>
+    </div>
 
-        <h4><?php esc_html_e('How it works', 'reviews-for-google-my-business'); ?></h4>
+    <!-- STEP 6 -->
+    <div class="card" id="wgmbr-doc-step-6">
+        <h3><?php esc_html_e('6. Connect and import your reviews', 'reviews-for-google-my-business'); ?></h3>
         <ol>
-            <li><?php esc_html_e('A visitor loads a page', 'reviews-for-google-my-business'); ?></li>
-            <li><?php esc_html_e('The plugin checks the cache (valid for 1 hour)', 'reviews-for-google-my-business'); ?></li>
-            <li><?php echo wp_kses_post(__('<strong>Valid cache → 0 Google requests</strong>', 'reviews-for-google-my-business')); ?></li>
-            <li><?php echo wp_kses_post(__('<strong>Expired cache → 1 single API request</strong>, then the data is cached again for 1 hour', 'reviews-for-google-my-business')); ?></li>
+            <li><?php echo wp_kses_post(__('In the Configuration tab, click <strong>"Connect with Google"</strong> and choose the account that manages your profile.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php esc_html_e('Select your business location.', 'reviews-for-google-my-business'); ?></li>
+            <li><?php echo wp_kses_post(__('Click <strong>"Test reviews retrieval"</strong>: your reviews are imported.', 'reviews-for-google-my-business')); ?></li>
+            <li><?php esc_html_e('Keep the automatic synchronization enabled (once a day by default) and add the [wgmbr_reviews] shortcode to a page.', 'reviews-for-google-my-business'); ?></li>
         </ol>
-
-        <p><?php esc_html_e('Even with 1000 visitors: only 1 request within the hour.', 'reviews-for-google-my-business'); ?></p>
-
-        <h4><?php esc_html_e('Exemples', 'reviews-for-google-my-business'); ?></h4>
-
-        <p><?php esc_html_e('In real-world usage, a site with normal traffic triggers about one API call per hour, low-traffic sites may make only a few calls per day, and even during heavy traffic spikes all visitors simply read from the cache, resulting in no additional API calls.', 'reviews-for-google-my-business'); ?></p>
-
         <div class="gmb-notice success">
-            <p>
-                <strong><?php esc_html_e('The plugin can never exceed 1 API request per hour per data type. Even if you use the same API key on multiple websites, each site makes very few calls — the total remains extremely low compared to Google’s generous limit of 36,000 requests/hour.', 'reviews-for-google-my-business'); ?>
-            </p>
+            <p><?php esc_html_e('If a step fails, the checklist at the top of this page tells you exactly what is missing.', 'reviews-for-google-my-business'); ?></p>
         </div>
     </div>
 
-    <!-- Troubleshooting Section -->
+    <!-- Quota -->
+    <div class="card">
+        <h3><?php esc_html_e('How the plugin uses Google\'s quotas', 'reviews-for-google-my-business'); ?></h3>
+        <p><?php echo wp_kses_post(__('Your visitors <strong>never</strong> trigger a request to Google: reviews are stored in your WordPress database and displayed from there.', 'reviews-for-google-my-business')); ?></p>
+        <p><?php esc_html_e('Google is called only during a synchronization (automatic, once a day by default, or when you click "Test reviews retrieval"), with a few requests each time. Approved projects are allowed 300 requests per minute: the plugin stays far below this limit, even if several sites share the same project.', 'reviews-for-google-my-business'); ?></p>
+    </div>
+
+    <!-- Troubleshooting -->
     <div class="card">
         <h3><?php esc_html_e('Troubleshooting', 'reviews-for-google-my-business'); ?></h3>
 
         <details class="accordion-details">
-            <summary>
-                <?php esc_html_e('Error: "Access Not Configured"', 'reviews-for-google-my-business'); ?>
-            </summary>
-            <p><?php esc_html_e('This means you haven\'t been approved for the Google Business Profile API yet, or you haven\'t enabled it after approval. Complete Step 4 above.', 'reviews-for-google-my-business'); ?></p>
+            <summary><?php esc_html_e('Error 429 "Quota exceeded" or quota at 0', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('Your project is not approved yet. Check that the access request (step 2) was sent with the right project number and wait for Google\'s answer. Do not request a quota increase.', 'reviews-for-google-my-business'); ?></p>
         </details>
 
         <details class="accordion-details">
-            <summary>
-                <?php esc_html_e('Error: "Invalid OAuth Redirect URI"', 'reviews-for-google-my-business'); ?>
-            </summary>
-            <p><?php esc_html_e('Make sure the Redirect URI in your Google Cloud Console credentials EXACTLY matches the one shown in the gray box above. Check for trailing slashes and extra spaces.', 'reviews-for-google-my-business'); ?></p>
+            <summary><?php esc_html_e('Error 403 "API has not been used in project … or it is disabled"', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('One of the three APIs is not enabled (step 5). The checklist links directly to the missing one.', 'reviews-for-google-my-business'); ?></p>
         </details>
 
         <details class="accordion-details">
-            <summary>
-                <?php esc_html_e('Error: "Access blocked: This app\'s request is invalid"', 'reviews-for-google-my-business'); ?>
-            </summary>
-            <p><?php esc_html_e('This usually means you haven\'t added the correct OAuth scopes in Step 2. Go back and verify both scopes are added.', 'reviews-for-google-my-business'); ?></p>
+            <summary><?php esc_html_e('Error: "redirect_uri_mismatch" or "Invalid OAuth Redirect URI"', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('The redirect URI saved in Google Cloud must be exactly the one shown in step 4 (same http/https, same www, no extra space). Also check that the client type is "Web application".', 'reviews-for-google-my-business'); ?></p>
         </details>
 
         <details class="accordion-details">
-            <summary>
-                <?php esc_html_e('Error: "This app is blocked"', 'reviews-for-google-my-business'); ?>
-            </summary>
-            <p><?php esc_html_e('If your app is in Testing mode, make sure the Google account you\'re using is added as a Test User in Step 2.', 'reviews-for-google-my-business'); ?></p>
+            <summary><?php esc_html_e('The connection stops working after 7 days', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('Your app is still in "Testing" mode. Publish it (step 3), then click "Re-authenticate" in the Configuration tab.', 'reviews-for-google-my-business'); ?></p>
+        </details>
+
+        <details class="accordion-details">
+            <summary><?php esc_html_e('Error: "Access blocked" or "This app is blocked"', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('The app is in "Testing" mode and your account is not a test user, or the consent screen is incomplete. Publish the app (step 3), or add your account in "Audience → Test users".', 'reviews-for-google-my-business'); ?></p>
+        </details>
+
+        <details class="accordion-details">
+            <summary><?php esc_html_e('Connected, but no location found', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('The Google account you connected does not manage the Business Profile. Click "Revoke access", then connect with the owner or manager account.', 'reviews-for-google-my-business'); ?></p>
         </details>
 
         <hr>
 
         <p>
             <?php esc_html_e('Need more help?', 'reviews-for-google-my-business'); ?>
-            <a href="https://developers.google.com/my-business/content/basic-setup"
-               target="_blank"><?php esc_html_e('Visit Google\'s Official Documentation', 'reviews-for-google-my-business'); ?></a>
+            <?php echo wp_kses_post($wgmbr_doc_link('https://developers.google.com/my-business/content/basic-setup', __('Visit Google\'s Official Documentation', 'reviews-for-google-my-business'))); ?>
         </p>
     </div>
 </div>

@@ -161,7 +161,7 @@ function wgmbr_do_sync() {
     if (!$access_token) {
         return array(
             'error' => true,
-            'message' => esc_html__('Unable to get a valid Google access token. Please reconnect your Google account.', 'reviews-for-google-my-business'),
+            'message' => esc_html(wgmbr_get_reconnect_message()),
         );
     }
 

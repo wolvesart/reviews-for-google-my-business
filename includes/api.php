@@ -321,6 +321,11 @@ function wgmbr_refresh_access_token() {
     wgmbr_log_error('token_refresh', 'Failed: ' . $full_error, $body);
     update_option('wgmbr_last_token_error', $full_error);
 
+    // Refresh token refused (revoked, or expired after 7 days in "Testing" mode)
+    if ($error === 'invalid_grant') {
+        wgmbr_record_token_failure();
+    }
+
     return false;
 }
 
@@ -381,6 +386,9 @@ function wgmbr_list_accounts() {
 
     $body = json_decode(wp_remote_retrieve_body($response), true);
 
+    // Remember Google's answer for the setup checklist (approval, enabled API)
+    wgmbr_record_api_health(wp_remote_retrieve_response_code($response), $body, 'mybusinessaccountmanagement.googleapis.com');
+
     // Cache for 1 hour if successful
     if (!isset($body['error'])) {
         set_transient($cache_key, $body, WGMBR_CACHE_DURATION);
@@ -434,6 +442,8 @@ function wgmbr_list_locations($account_id) {
     $status_code = wp_remote_retrieve_response_code($response);
     $body = json_decode(wp_remote_retrieve_body($response), true);
 
+    wgmbr_record_api_health($status_code, $body, 'mybusinessbusinessinformation.googleapis.com');
+
     // Add status code for debugging
     if ($status_code !== 200) {
         $body['http_status'] = $status_code;
@@ -476,6 +486,11 @@ function wgmbr_api_call_with_retry($callback, $args = array(), $max_retries = 2)
                 // 429 = Rate limit, 503 = Service unavailable, 500 = Server error
                 if (in_array($status_code, array(429, 500, 503), true)) {
                     $should_retry = true;
+                }
+
+                // A 429 with a quota of 0 means "not approved yet": retrying is pointless
+                if (isset($result['diagnosis']) && $result['diagnosis'] === 'not_approved') {
+                    $should_retry = false;
                 }
             }
 
@@ -557,10 +572,16 @@ function wgmbr_fetch_reviews_page($access_token, $parent, $page_token = null) {
     $status_code = wp_remote_retrieve_response_code($response);
     $body = json_decode(wp_remote_retrieve_body($response), true);
 
+    wgmbr_record_api_health($status_code, $body, 'mybusiness.googleapis.com');
+
     if ($status_code !== 200) {
+        $diagnosis = wgmbr_diagnose_api_error($status_code, $body, 'mybusiness.googleapis.com');
+
         return array(
             'error' => true,
-            'message' => 'Google My Business API error (Code ' . $status_code . ')',
+            // Actionable explanation (API disabled, access not approved yet…)
+            'message' => $diagnosis['message'],
+            'diagnosis' => $diagnosis['code'],
             'api_response' => $body,
             'status_code' => $status_code
         );

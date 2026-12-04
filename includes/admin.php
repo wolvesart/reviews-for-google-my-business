@@ -134,6 +134,9 @@ function wgmbr_enqueue_admin_assets($hook)
             'confirmReset' => esc_html__('Are you sure you want to reset customization to default values?', 'reviews-for-google-my-business'),
             'errorResetting' => esc_html__('Error resetting customization:', 'reviews-for-google-my-business'),
             'copied' => esc_html__('Copied!', 'reviews-for-google-my-business'),
+            'copyFailed' => esc_html__('Copy failed: select the text and press Ctrl+C (Cmd+C on Mac).', 'reviews-for-google-my-business'),
+            'checking' => esc_html__('Checking with Google...', 'reviews-for-google-my-business'),
+            'technicalDetails' => esc_html__('Technical details (Google response)', 'reviews-for-google-my-business'),
         )
     ));
 
@@ -338,9 +341,15 @@ function wgmbr_test_connection_ajax()
             $error_data['response'] = $data['api_response'];
         }
 
+        // Refreshed checklist: the error usually tells which setup step is missing
+        $error_data['checklist'] = wgmbr_get_setup_checklist_html();
+
         wp_send_json_error($error_data);
     } else {
-        wp_send_json_success(array('count' => $data['reviews_count']));
+        wp_send_json_success(array(
+            'count' => $data['reviews_count'],
+            'checklist' => wgmbr_get_setup_checklist_html(),
+        ));
     }
 }
 

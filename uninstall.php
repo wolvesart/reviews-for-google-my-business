@@ -46,6 +46,7 @@ $wgmbr_options = array(
     'wgmbr_last_sync',
     'wgmbr_google_stats',
     'wgmbr_locations_cache_version',
+    'wgmbr_api_health',
 );
 
 foreach ($wgmbr_options as $wgmbr_option) {

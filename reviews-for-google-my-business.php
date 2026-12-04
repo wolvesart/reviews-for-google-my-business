@@ -96,6 +96,7 @@ class WGMBR_Plugin {
         require_once WGMBR_PLUGIN_DIR . 'includes/post-types.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/api.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/sync.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/setup.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/shortcode.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/admin.php';
     }

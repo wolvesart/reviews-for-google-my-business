@@ -18,7 +18,7 @@ Unlike other plugins that limit you to 5-10 reviews or hide features behind payw
 
 **Before start**
 
-To operate you will need to follow instructions on the tab "Documentation". There you'll find the steps to configure access to reviews for your business listing. You'll also need Google validation (which can take 1-3 business days) before you can use the API.
+Follow the guide in the plugin's "Documentation" tab to give the plugin access to your reviews: about 20 minutes of work. Google must also approve your API access request, which takes up to 14 days, and your Business Profile must have been verified for more than 60 days. A checklist ticks itself as you progress, and a ready-to-use prompt lets an AI assistant that can act in your browser do the Google Cloud steps with you.
 
 = Why choose this plugin? =
 
@@ -28,9 +28,9 @@ To operate you will need to follow instructions on the tab "Documentation". Ther
 * **Category System** - Organize reviews by service type (Training, Coaching, Design, etc.)
 * **Advanced Customization** - Colors, borders, stars, layouts - fully customizable
 * **OAuth 2.0 Security** - Enterprise-grade secure authentication
-* **SEO Optimized** - Schema.org markup ready for better search rankings
+* **Accessible** - Usable with a keyboard and a screen reader
 * **No External Dependencies** - Reviews stored locally on your server
-* **Lightning Fast** - Optimized code with 1-hour smart caching
+* **Lightning Fast** - Reviews are displayed from your database: a page view never calls Google
 
 = Key features =
 
@@ -59,7 +59,7 @@ To operate you will need to follow instructions on the tab "Documentation". Ther
 **Performance & Security:**
 
 * OAuth 2.0 secure authentication
-* 1-hour intelligent caching system
+* Automatic synchronization (once a day by default), no Google request during page views
 * Reviews stored in WordPress database
 * Encrypted API credentials
 * GDPR compliant (no visitor data sent to Google)
@@ -88,7 +88,8 @@ Access the customization panel in **Google Reviews → Configuration → Customi
 * CSRF protection with state parameters
 * Input sanitization and output escaping
 * Prepared SQL statements
-* Regular security audits
+* OAuth with PKCE, Client Secret and tokens encrypted with libsodium
+* Reviews never exposed in the REST API
 
 == External Services ==
 
@@ -105,8 +106,8 @@ This plugin connects to Google APIs to authenticate and retrieve your Google Bus
 
 **Service:** Google OAuth 2.0 Token Server
 **Domain:** oauth2.googleapis.com
-**Purpose:** Exchange authorization codes for access tokens
-**When used:** After authorization and for token refresh
+**Purpose:** Exchange authorization codes for access tokens, refresh them, and revoke access
+**When used:** After authorization, for token refresh, and when you click "Revoke access"
 **Data sent:** Authorization code, Client ID, Client Secret
 
 Google Terms of Service: https://policies.google.com/terms
@@ -116,15 +117,27 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 **Service:** Google My Business Account Management API
 **Domain:** mybusinessaccountmanagement.googleapis.com
-**Purpose:** Retrieve your Google Business Profile accounts and locations
-**When used:** During setup and when clicking "Refresh Locations"
+**Purpose:** Retrieve your Google Business Profile accounts
+**When used:** During setup, when clicking "Refresh Locations" and when you click "Check again with Google" in the setup checklist
 **Data sent:** Access token only
 
 **Service:** Google My Business Business Information API
 **Domain:** mybusinessbusinessinformation.googleapis.com
-**Purpose:** Retrieve reviews from your business location
-**When used:** During sync (manual or automatic via hourly cache refresh)
+**Purpose:** Retrieve the list of your business locations (name and title only)
+**When used:** During setup and when clicking "Refresh Locations"
+**Data sent:** Access token, Account ID
+
+**Service:** Google My Business API (v4)
+**Domain:** mybusiness.googleapis.com
+**Purpose:** Retrieve the reviews of your business location, its average rating and total review count
+**When used:** At each synchronization: automatic (once a day by default, configurable) or when you click "Test reviews retrieval"
 **Data sent:** Access token, Account ID, Location ID
+
+**Service:** Google user content (reviewer profile photos)
+**Domain:** googleusercontent.com, ggpht.com
+**Purpose:** Download the reviewers' profile photos once, to store them in your media library (no hotlinking)
+**When used:** In the background after a synchronization, for new or changed photos
+**Data sent:** None (plain image download)
 
 **Scopes used:**
 
@@ -152,7 +165,7 @@ By using this plugin, you agree to comply with Google's Terms of Service and Pri
 2. Search for "Reviews for Google My Business"
 3. Click **Install Now** and then **Activate**
 4. Go to **Google Reviews → Configuration**
-5. Follow the setup wizard (takes approximately 5 minutes)
+5. Open the **Documentation** tab and follow the guide (about 20 minutes, plus Google's approval of your access request: up to 14 days)
 
 = Manual Installation =
 
@@ -164,15 +177,15 @@ By using this plugin, you agree to comply with Google's Terms of Service and Pri
 
 = Configuration (One-Time Setup) =
 
-**Step 1: Create Google Cloud Project (Free)**
-Detailed guide in plugin
+**Prerequisites:** a Business Profile verified for more than 60 days, showing your website, and the Google account that owns or manages it.
 
-1. Go to https://console.cloud.google.com
-2. Create a new project
-3. Configure OAuth consent screen
-4. Create OAuth 2.0 credentials
-5. Request access to "Google My Business API" (Google will review your request. This typically takes 1-3 business days, but can sometimes take longer.)
-6. Enable the Google Business Profile API
+**Step 1: Google Cloud (free) - detailed guide in the plugin**
+
+1. Create a project at https://console.cloud.google.com and note its Project number
+2. Request API access right away with the "Application for Basic API Access" form (https://support.google.com/business/contact/api_default): Google answers within 14 days
+3. Configure the consent screen and publish the app (an app left in "Testing" mode is disconnected every 7 days)
+4. Create an OAuth client (Web application) with the redirect URI shown in the plugin
+5. Once approved, enable the My Business Account Management API, My Business Business Information API and Google My Business API
 
 **Step 2: Connect the Plugin**
 
@@ -180,6 +193,7 @@ Detailed guide in plugin
 2. Click "Connect with Google"
 3. Authorize the plugin
 4. Select your business location
+5. Click "Test reviews retrieval" to import your reviews
 
 **Step 3: Display Reviews**
 
@@ -205,15 +219,23 @@ You can display up to 100 Google My Business reviews. This is the maximum the pl
 
 = Do I need coding skills? =
 
-No! The plugin includes a visual customization panel. However, initial setup requires creating a Google Cloud project (we provide a step-by-step guide with screenshots).
+No! The plugin includes a visual customization panel. The initial setup requires creating a Google Cloud project: the plugin provides a step-by-step guide, a checklist that ticks itself and tells you what is missing, and a ready-to-use prompt for an AI assistant.
 
 = Why do I need to create a Google Cloud project? =
 
-Google requires OAuth 2.0 credentials to access their APIs. This is a security requirement from Google, not the plugin. The good news: Google Cloud is free for standard usage, and setup takes only 5 minutes with our guide.
+Google requires OAuth 2.0 credentials to access their APIs. This is a security requirement from Google, not the plugin. The good news: Google Cloud is free for this usage, and the setup takes about 20 minutes with our guide, plus Google's approval.
+
+= How long does Google take to approve the access? =
+
+Up to 14 days. Send the access request right after creating your Google Cloud project (step 2 of the guide) and do the other steps while waiting. The setup checklist tells you when access is granted: a quota of 0 requests per minute means "not approved yet".
+
+= Can an AI assistant do the Google setup for me? =
+
+Yes, if your assistant can act in your browser (through a browser extension). The Documentation tab contains a prompt already filled in with your website and redirect URI: copy it and give it to the assistant. You sign in to Google yourself and approve each form before it is sent; the Client Secret is never pasted in the conversation.
 
 = Are reviews updated automatically? =
 
-Yes! Reviews are cached for 1 hour for performance. After that, the plugin automatically fetches new reviews from Google. You can also manually sync anytime from the admin panel.
+Yes! The plugin synchronizes your reviews in the background once a day by default (twice a day, daily, weekly or off, in **Configuration → Automatic synchronization**). New and edited reviews are imported, and reviews deleted on Google are removed. You can also synchronize manually at any time. The automatic synchronization uses WP-Cron, which runs when your site receives visits: on a site with very little traffic, a real server cron calling wp-cron.php makes it punctual.
 
 = Can I filter reviews by category? =
 
@@ -241,7 +263,7 @@ Yes! The plugin uses clean, modern CSS that works with any WordPress theme. The 
 
 = Does this affect my site's loading speed? =
 
-No! Reviews are cached for 1 hour and stored in your WordPress database. The slider uses optimized JavaScript (Swiper.js). Average load time impact: less than 100ms.
+No! Reviews are stored in your WordPress database and a page view never calls Google. The slider script (Swiper.js) is only loaded when the Slider layout is used.
 
 = What happens if I have less than 3 reviews? =
 
@@ -257,7 +279,7 @@ Yes! The plugin does NOT send any visitor, customer, or user data to Google. Onl
 
 = Can I translate the plugin? =
 
-Yes! The plugin is translation-ready. English and French are included. For other languages, use .po/.mo files or translation plugins like WPML or Polylang.
+Yes! Translations are managed on translate.wordpress.org: anyone can contribute to their language at https://translate.wordpress.org/projects/wp-plugins/reviews-for-google-my-business/
 
 = What if I need help? =
 
@@ -265,7 +287,7 @@ Check the **Documentation** tab in the plugin for detailed guides. For issues, v
 
 = And regarding Google quota limits? =
 
-This plugin uses a “lazy” caching system to minimize Google My Business API calls.The result: you stay far below Google’s quotas (600 requests/minute).
+Visitors never trigger a request to Google: reviews are displayed from your database. Google is only called during a synchronization (once a day by default), with a few requests each time, far below the 300 requests per minute granted to approved projects.
 
 == Changelog ==
 
@@ -283,6 +305,14 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 * Reviewer photos are downloaded in small batches in the background, so large review sets no longer risk a timeout. A photo changed on Google is refreshed.
 * The rating summary now shows Google's own average rating and review count (identical to your Business Profile, including ratings left without a comment).
 * Credentials that cannot be decrypted (for example after copying the database to another site) are now reported as missing instead of "configured".
+
+**Guided setup:**
+
+* New setup checklist (Configuration and Documentation tabs) that ticks itself: credentials, Google connection, API access approved, APIs enabled, location, reviews imported, automatic synchronization. A "Check again with Google" button checks the current state.
+* Google errors are now explained: an API not enabled (with a direct link to enable it), access not approved yet (quota of 0), expired connection, Google account without access to the profile.
+* Rewritten Documentation: prerequisites (profile verified for 60+ days, website, project number), access request first since Google takes up to 14 days, app publication to avoid a disconnection every 7 days, the three APIs to enable, up-to-date troubleshooting.
+* Ready-to-use prompt for an AI assistant that can act in the browser, filled in with your website and redirect URI, with a Copy button.
+* Readme: removed the Schema.org claim (the plugin does not output structured data), documented the Google My Business API (v4) and photo downloads in External Services.
 
 **Accessibility:**
 

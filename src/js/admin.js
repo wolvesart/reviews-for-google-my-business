@@ -6,8 +6,29 @@ document.addEventListener('DOMContentLoaded', function() {
     const tabButtons = document.querySelectorAll('.gmb-tab-button');
     const tabContents = document.querySelectorAll('.gmb-tab-content');
 
-    // Function to activate a specific tab
+    // Function to activate a specific tab. The name can also be the id of an
+    // element inside a tab (e.g. #wgmbr-auto-sync): its tab is opened and the
+    // element scrolled into view
     function activateTab(tabName) {
+        if (!tabName) return;
+
+        if (!document.querySelector(`[data-tab-content="${tabName}"]`)) {
+            const target = document.getElementById(tabName);
+            const parentTab = target ? target.closest('[data-tab-content]') : null;
+            if (!parentTab) return; // unknown hash: keep the current tab
+
+            showTab(parentTab.dataset.tabContent);
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
+        showTab(tabName);
+
+        // Update URL hash
+        window.location.hash = tabName;
+    }
+
+    function showTab(tabName) {
         // Remove active class from all buttons and contents
         tabButtons.forEach(btn => btn.classList.remove('active'));
         tabContents.forEach(content => content.classList.remove('active'));
@@ -23,9 +44,6 @@ document.addEventListener('DOMContentLoaded', function() {
         if (targetContent) {
             targetContent.classList.add('active');
         }
-
-        // Update URL hash
-        window.location.hash = tabName;
     }
 
     // Check if there's a hash in the URL
@@ -121,7 +139,8 @@ window.clearGMBCache = function() {
 }
 
 window.testGMBConnection = function() {
-    document.getElementById('gmb-test-result').innerHTML = '<p>' + wgmbrAdmin.i18n.loading + '</p>';
+    const result = document.getElementById('gmb-test-result');
+    result.innerHTML = '<p>' + wgmbrAdmin.i18n.loading + '</p>';
 
     const formData = new FormData();
     formData.append('action', 'wgmbr_test_connection');
@@ -133,29 +152,109 @@ window.testGMBConnection = function() {
     })
         .then(response => response.json())
         .then(data => {
+            const payload = data.data || {};
+            const notice = document.createElement('div');
+            const text = document.createElement('p');
+            notice.appendChild(text);
+
             if (data.success) {
-                document.getElementById('gmb-test-result').innerHTML =
-                    '<div class="gmb-notice success"><p>' + wgmbrAdmin.i18n.connectionSuccessful + ' ' +
-                    data.data.count + ' ' + wgmbrAdmin.i18n.reviewsFetched + '</p></div>';
+                notice.className = 'gmb-notice success';
+                text.textContent = wgmbrAdmin.i18n.connectionSuccessful + ' ' + payload.count + ' ' + wgmbrAdmin.i18n.reviewsFetched;
             } else {
-                let errorMsg = data.data && data.data.message ? data.data.message : wgmbrAdmin.i18n.unknownError;
-                let debugInfo = '';
+                // Messages may quote Google's answer: always inserted as text
+                notice.className = 'gmb-notice error';
+                text.textContent = wgmbrAdmin.i18n.error + ' ' + (payload.message || wgmbrAdmin.i18n.unknownError);
 
-                if (data.data && data.data.response) {
-                    debugInfo = '<pre style="background: #f0f0f1; padding: 10px; overflow: auto; margin-top: 10px;">' +
-                               JSON.stringify(data.data.response, null, 2) + '</pre>';
+                if (payload.response) {
+                    const details = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    const pre = document.createElement('pre');
+                    summary.textContent = wgmbrAdmin.i18n.technicalDetails;
+                    pre.className = 'gmb-debug-response';
+                    pre.textContent = JSON.stringify(payload.response, null, 2);
+                    details.append(summary, pre);
+                    notice.appendChild(details);
                 }
+            }
 
-                document.getElementById('gmb-test-result').innerHTML =
-                    '<div class="gmb-notice error"><p>' + wgmbrAdmin.i18n.error + ' ' + errorMsg + '</p>' + debugInfo + '</div>';
+            result.replaceChildren(notice);
+
+            if (payload.checklist) {
+                replaceSetupChecklists(payload.checklist);
             }
         })
         .catch(error => {
-            document.getElementById('gmb-test-result').innerHTML =
-                '<div class="gmb-notice error"><p>' + wgmbrAdmin.i18n.networkError + ' ' + error.message + '</p></div>';
+            result.textContent = wgmbrAdmin.i18n.networkError + ' ' + error.message;
         });
 }
 
+// ============================================================================
+// SETUP CHECKLIST & AI PROMPT
+// ============================================================================
+
+// The checklist is shown in the Configuration and Documentation tabs
+function replaceSetupChecklists(html) {
+    document.querySelectorAll('.gmb-setup-checklist').forEach(list => {
+        list.outerHTML = html;
+    });
+}
+
+document.addEventListener('click', function(e) {
+    // "Check again with Google"
+    const recheck = e.target.closest('.gmb-setup-recheck');
+    if (recheck) {
+        recheck.disabled = true;
+        recheck.textContent = wgmbrAdmin.i18n.checking;
+
+        const formData = new FormData();
+        formData.append('action', 'wgmbr_check_setup');
+        formData.append('nonce', wgmbrAdmin.nonce);
+        formData.append('check', '1');
+
+        fetch(wgmbrAdmin.ajaxUrl, { method: 'POST', body: formData })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.html) {
+                    replaceSetupChecklists(data.data.html);
+                    const first = document.querySelector('.gmb-setup-recheck');
+                    if (first) first.focus();
+                } else {
+                    throw new Error(data.data && data.data.message ? data.data.message : wgmbrAdmin.i18n.unknownError);
+                }
+            })
+            .catch(error => {
+                recheck.disabled = false;
+                recheck.textContent = wgmbrAdmin.i18n.networkError + ' ' + error.message;
+            });
+        return;
+    }
+
+    // "Copy the prompt"
+    const copyBtn = e.target.closest('[data-gmb-copy]');
+    if (copyBtn) {
+        const source = document.getElementById(copyBtn.dataset.gmbCopy);
+        const status = copyBtn.parentNode.querySelector('.gmb-copy-status');
+        if (!source) return;
+
+        const done = ok => {
+            if (status) {
+                status.textContent = ok ? wgmbrAdmin.i18n.copied : wgmbrAdmin.i18n.copyFailed;
+            }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(source.value).then(() => done(true), () => done(false));
+        } else {
+            // HTTP admin (local sites): legacy fallback
+            source.select();
+            try {
+                done(document.execCommand('copy'));
+            } catch (err) {
+                done(false);
+            }
+        }
+    }
+});
 window.resetGMBCustomization = function(btn) {
     if (!confirm(wgmbrAdmin.i18n.confirmReset)) {
         return;

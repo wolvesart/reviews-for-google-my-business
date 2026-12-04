@@ -49,7 +49,7 @@ if (!defined('ABSPATH')) {
             <div class="gmb-tab-content active" data-tab-content="configuration">
                 <div class="section row">
                     <div class="card-list">
-                        <div class="card">
+                        <div class="card" id="wgmbr-card-credentials">
                             <h2><?php esc_html_e('1. Google API Configuration', 'reviews-for-google-my-business'); ?></h2>
 
                             <?php if (!is_ssl() && !(defined('WP_DEBUG') && WP_DEBUG) && (!isset($_SERVER['REMOTE_ADDR']) || !in_array(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])), array('127.0.0.1', '::1'), true))): ?>
@@ -157,7 +157,7 @@ if (!defined('ABSPATH')) {
                             </details>
                         </div>
 
-                        <div class="card">
+                        <div class="card" id="wgmbr-card-oauth">
                             <h2><?php esc_html_e('2. Google My Business OAuth Authentication', 'reviews-for-google-my-business'); ?></h2>
 
                             <?php if (!$has_credentials): ?>
@@ -190,7 +190,7 @@ if (!defined('ABSPATH')) {
                             <?php endif; ?>
                         </div>
 
-                        <div class="card">
+                        <div class="card" id="wgmbr-card-location">
                             <h2><?php esc_html_e('3. Select your location', 'reviews-for-google-my-business'); ?></h2>
                             <?php if ($has_token && !empty($available_locations)): ?>
                                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -251,7 +251,7 @@ if (!defined('ABSPATH')) {
                         </div>
 
 
-                        <div class="card">
+                        <div class="card" id="wgmbr-card-test">
                             <h2><?php esc_html_e('4. Test connection', 'reviews-for-google-my-business'); ?></h2>
                             <div class="button-wrapper">
                                 <button type="button" class="button button-primary" onclick="testGMBConnection()">
