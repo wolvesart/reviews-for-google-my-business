@@ -19,9 +19,10 @@ if (!defined('ABSPATH')) {
  *
  * @param string $photo_url The URL of the profile photo from Google
  * @param string $review_id The review ID to create a unique filename
+ * @param bool $force Re-download even if a local copy exists (photo changed on Google)
  * @return string The local URL of the downloaded image, or empty string on failure
  */
-function wgmbr_download_profile_photo($photo_url, $review_id) {
+function wgmbr_download_profile_photo($photo_url, $review_id, $force = false) {
     // Return empty if no URL provided
     if (empty($photo_url)) {
         return '';
@@ -49,8 +50,14 @@ function wgmbr_download_profile_photo($photo_url, $review_id) {
     $fileurl = $gmb_url . '/' . $filename;
 
     // If file already exists, return its URL
-    if (file_exists($filepath)) {
+    if (!$force && file_exists($filepath)) {
         return $fileurl;
+    }
+
+    // Same file name after a refresh: version the URL so browsers and page
+    // caches do not keep serving the previous photo
+    if ($force) {
+        $fileurl = add_query_arg('v', time(), $fileurl);
     }
 
     // VALIDATE: only download from Google's image hosts (the URL comes from the
@@ -573,7 +580,8 @@ function wgmbr_fetch_reviews_page($access_token, $parent, $page_token = null) {
  * @param string $access_token Access token
  * @param string $parent Parent location path
  * @param int $max_pages Maximum number of pages to fetch (safety limit)
- * @return array All reviews fetched
+ * @return array All reviews fetched; 'complete' is true only when every page
+ *               was retrieved (required before deleting reviews removed on Google)
  */
 function wgmbr_fetch_all_reviews_pages($access_token, $parent, $max_pages = 10) {
     $all_reviews = array();
@@ -581,6 +589,7 @@ function wgmbr_fetch_all_reviews_pages($access_token, $parent, $max_pages = 10) 
     $page_count = 0;
     $total_review_count = 0;
     $average_rating = 0;
+    $partial = false;
 
     do {
         $page_count++;
@@ -597,10 +606,11 @@ function wgmbr_fetch_all_reviews_pages($access_token, $parent, $max_pages = 10) 
             if ($page_count === 1) {
                 wgmbr_log_error('api_fetch', 'Failed to fetch first page of reviews', $result);
                 return $result;
-            } else {
-                wgmbr_log_error('api_fetch', 'Failed to fetch page ' . $page_count . ', returning partial results', $result, 'warning');
-                break;
             }
+
+            wgmbr_log_error('api_fetch', 'Failed to fetch page ' . $page_count . ', returning partial results', $result, 'warning');
+            $partial = true;
+            break;
         }
 
         if (!empty($result['reviews'])) {
@@ -622,59 +632,19 @@ function wgmbr_fetch_all_reviews_pages($access_token, $parent, $max_pages = 10) 
         'reviews' => $all_reviews,
         'total' => $total_review_count,
         'average_rating' => $average_rating,
-        'pages_fetched' => $page_count
+        'pages_fetched' => $page_count,
+        'complete' => !$partial && empty($next_page_token),
     );
 }
 
 /**
- * Fetches reviews from Google My Business API v4
- * Documentation: https://developers.google.com/my-business/content/review-data
+ * Fetches reviews from Google and synchronizes them (manual source)
+ *
+ * @deprecated 1.2.0 Use wgmbr_run_sync() (includes/sync.php)
+ * @return array See wgmbr_run_sync()
  */
 function wgmbr_fetch_reviews() {
-    // Check cache (valid for 1 hour)
-    $cache_key = 'wgmbr_reviews_cache';
-    $cached_data = get_transient($cache_key);
-
-    if ($cached_data !== false) {
-        return $cached_data;
-    }
-
-    // My Business API v4 with OAuth
-    // Documentation: https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews/list
-    $access_token = wgmbr_get_valid_access_token();
-
-    if ($access_token && WGMBR_ACCOUNT_ID && WGMBR_LOCATION_ID) {
-        // Exact format according to docs: {parent=accounts/*/locations/*}/reviews
-        $parent = WGMBR_ACCOUNT_ID . '/' . WGMBR_LOCATION_ID;
-
-        // Fetch all pages of reviews
-        $result = wgmbr_fetch_all_reviews_pages($access_token, $parent, WGMBR_API_MAX_PAGES);
-
-        if (isset($result['error']) && $result['error']) {
-            return $result;
-        }
-
-        $reviews_data = array(
-            'error' => false,
-            'source' => 'My Business API v4',
-            'reviews' => $result['reviews'],
-            'total' => $result['total'],
-            'average_rating' => $result['average_rating'],
-            'pages_fetched' => $result['pages_fetched']
-        );
-
-        // Sync reviews to CPT
-        wgmbr_sync_reviews_to_cpt($reviews_data['reviews']);
-
-        set_transient($cache_key, $reviews_data, WGMBR_CACHE_DURATION);
-        return $reviews_data;
-    }
-
-    // If authentication is not configured
-    return array(
-        'error' => true,
-        'message' => esc_html__('Google My Business API is not authenticated. Please configure OAuth from the GMB Reviews page in the admin.', 'reviews-for-google-my-business')
-    );
+    return wgmbr_run_sync('manual');
 }
 
 // ============================================================================
@@ -832,124 +802,82 @@ function wgmbr_auto_fetch_accounts_and_locations() {
 // ============================================================================
 
 /**
- * Synchronizes reviews from API to Custom Post Types
+ * Mirrors the reviews returned by Google into the review CPT
  *
- * @param array $reviews Array of reviews from Google API
- * @return array Synchronization results
- */
-function wgmbr_sync_reviews_to_cpt($reviews) {
-    if (empty($reviews) || !is_array($reviews)) {
-        return array(
-            'success' => false,
-            'message' => esc_html__('No reviews to synchronize', 'reviews-for-google-my-business')
-        );
-    }
-
-    // Use optimized bulk sync if we have many reviews
-    if (count($reviews) > 10) {
-        return wgmbr_sync_reviews_to_cpt_optimized($reviews);
-    }
-
-    // For small batches, use the original method (simpler, adequate)
-    $synced = 0;
-    $errors = 0;
-
-    foreach ($reviews as $review) {
-        $result = wgmbr_save_review_as_post($review);
-
-        if (is_wp_error($result)) {
-            $errors++;
-        } else {
-            $synced++;
-        }
-    }
-
-    return array(
-        'success' => true,
-        'synced' => $synced,
-        'errors' => $errors,
-        'total' => count($reviews)
-    );
-}
-
-/**
- * Optimized bulk synchronization to reduce DB queries from ~700 to ~20 for 100 reviews
+ * - New reviews are created, modified ones updated (compared on Google's
+ *   updateTime), unchanged ones skipped without any DB write
+ * - Reviewer photos: at most WGMBR_PHOTO_BATCH downloads per call, the rest is
+ *   flagged pending and handled by the photo cron (see sync.php)
+ * - When $complete is true (every page fetched), local reviews that no longer
+ *   exist on Google are deleted. Job titles and categories of kept reviews are
+ *   never touched.
  *
- * @param array $reviews Array of reviews from Google API
- * @return array Synchronization results
+ * @param array $reviews Reviews from the Google API
+ * @param bool $complete Whether $reviews is the full list of the location
+ * @return array Counters: created, updated, unchanged, deleted, errors, photos_pending
  */
-function wgmbr_sync_reviews_to_cpt_optimized($reviews) {
+function wgmbr_sync_reviews_to_cpt($reviews, $complete = false) {
     global $wpdb;
 
-    // Step 1: Extract all review IDs from the batch (0 queries)
-    $review_ids = array();
-    foreach ($reviews as $review) {
-        $review_id = isset($review['reviewId']) ? $review['reviewId'] :
-                     (isset($review['name']) ? $review['name'] : '');
-        if (!empty($review_id)) {
-            $review_ids[] = $review_id;
-        }
-    }
-
-    if (empty($review_ids)) {
-        return array(
-            'success' => false,
-            'message' => esc_html__('No valid review IDs found', 'reviews-for-google-my-business')
-        );
-    }
-
-    // Step 2: Fetch ALL existing reviews in ONE query (1 query instead of 100)
-    $placeholders = implode(',', array_fill(0, count($review_ids), '%s'));
-    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders is safely generated from array_fill with '%s' only, not user input
-    $existing_query = $wpdb->prepare(
-        "SELECT pm.post_id, pm.meta_value as review_id
-        FROM {$wpdb->postmeta} pm
-        INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-        WHERE pm.meta_key = '_wgmbr_review_id'
-        AND p.post_type = 'wgmbr_review'
-        AND pm.meta_value IN ($placeholders)",
-        ...$review_ids
+    $stats = array(
+        'created' => 0,
+        'updated' => 0,
+        'unchanged' => 0,
+        'deleted' => 0,
+        'errors' => 0,
+        'photos_pending' => 0,
     );
-    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Optimized bulk query to check existing reviews, caching not appropriate for this operation
-    $existing_reviews = $wpdb->get_results($existing_query, OBJECT_K);
+    $reviews = is_array($reviews) ? $reviews : array();
 
-    // Create a map: review_id => post_id
-    $existing_map = array();
-    foreach ($existing_reviews as $row) {
-        $existing_map[$row->review_id] = $row->post_id;
+    // All local reviews in ONE query (needed for updates and deletions)
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk lookup during sync, caching not appropriate
+    $rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT p.ID AS post_id, rid.meta_value AS review_id, ut.meta_value AS update_time
+            FROM {$wpdb->posts} p
+            INNER JOIN {$wpdb->postmeta} rid ON rid.post_id = p.ID AND rid.meta_key = %s
+            LEFT JOIN {$wpdb->postmeta} ut ON ut.post_id = p.ID AND ut.meta_key = %s
+            WHERE p.post_type = %s",
+            '_wgmbr_review_id',
+            '_wgmbr_update_time',
+            'wgmbr_review'
+        )
+    );
+
+    $existing = array();
+    foreach ($rows as $row) {
+        $existing[$row->review_id] = $row;
     }
 
-    // Step 3: Process each review (insert or update)
-    $synced = 0;
-    $errors = 0;
+    $seen = array();
+    $photo_budget = WGMBR_PHOTO_BATCH;
 
     foreach ($reviews as $review) {
-        $review_id = isset($review['reviewId']) ? $review['reviewId'] :
-                     (isset($review['name']) ? $review['name'] : '');
+        $review_id = isset($review['reviewId']) ? (string) $review['reviewId'] :
+                     (isset($review['name']) ? (string) $review['name'] : '');
 
-        if (empty($review_id)) {
-            $errors++;
+        if ($review_id === '') {
+            $stats['errors']++;
             continue;
         }
 
-        // Prepare review data
-        $reviewer = isset($review['reviewer']) ? $review['reviewer'] : array();
-        $reviewer_name = isset($reviewer['displayName']) ? $reviewer['displayName'] : esc_html__('Anonymous', 'reviews-for-google-my-business');
-        $reviewer_photo_url = isset($reviewer['profilePhotoUrl']) ? $reviewer['profilePhotoUrl'] : '';
+        $seen[$review_id] = true;
+        $row = isset($existing[$review_id]) ? $existing[$review_id] : null;
+        $update_time = isset($review['updateTime']) ? (string) $review['updateTime'] : '';
 
-        // Download profile photo locally to comply with WordPress.org guidelines
-        $reviewer_photo = '';
-        if (!empty($reviewer_photo_url)) {
-            $reviewer_photo = wgmbr_download_profile_photo($reviewer_photo_url, $review_id);
+        // Unchanged on Google since the last sync: nothing to write
+        if ($row && $update_time !== '' && $row->update_time === $update_time) {
+            $stats['unchanged']++;
+            continue;
         }
 
+        $reviewer = isset($review['reviewer']) ? $review['reviewer'] : array();
+        $reviewer_name = isset($reviewer['displayName']) ? (string) $reviewer['displayName'] : esc_html__('Anonymous', 'reviews-for-google-my-business');
+        $photo_url = isset($reviewer['profilePhotoUrl']) ? (string) $reviewer['profilePhotoUrl'] : '';
+
         $star_rating = isset($review['starRating']) ? $review['starRating'] : 'STAR_RATING_UNSPECIFIED';
-        $rating = wgmbr_convert_star_rating($star_rating);
-
-        $comment = wgmbr_clean_review_comment(isset($review['comment']) ? $review['comment'] : '');
-
+        $comment = wgmbr_clean_review_comment(isset($review['comment']) ? (string) $review['comment'] : '');
         $review_date = isset($review['createTime']) ? $review['createTime'] : current_time('mysql');
 
         $post_data = array(
@@ -961,38 +889,76 @@ function wgmbr_sync_reviews_to_cpt_optimized($reviews) {
             'post_date'     => wp_date('Y-m-d H:i:s', strtotime($review_date)),
         );
 
-        // Check if exists in our map
-        $is_new_review = !isset($existing_map[$review_id]);
-        if (!$is_new_review) {
-            $post_data['ID'] = $existing_map[$review_id];
-            $post_id = wp_update_post($post_data);
+        if ($row) {
+            $post_data['ID'] = (int) $row->post_id;
+            $post_id = wp_update_post($post_data, true);
         } else {
-            $post_id = wp_insert_post($post_data);
+            $post_id = wp_insert_post($post_data, true);
         }
 
         if (is_wp_error($post_id) || !$post_id) {
-            $errors++;
+            $stats['errors']++;
             continue;
         }
 
-        // Update meta (5 queries per review, but unavoidable with wp_update_post_meta)
+        $row ? $stats['updated']++ : $stats['created']++;
+
         update_post_meta($post_id, '_wgmbr_review_id', $review_id);
         update_post_meta($post_id, '_wgmbr_reviewer_name', $reviewer_name);
-        update_post_meta($post_id, '_wgmbr_reviewer_photo', $reviewer_photo);
-        update_post_meta($post_id, '_wgmbr_rating', $rating);
+        update_post_meta($post_id, '_wgmbr_rating', wgmbr_convert_star_rating($star_rating));
+        update_post_meta($post_id, '_wgmbr_update_time', $update_time);
 
-        // Only reset job title for new reviews, preserve existing job titles
-        if ($is_new_review) {
+        // Job title is filled manually in the admin: initialize it, never reset it
+        if (!$row) {
             update_post_meta($post_id, '_wgmbr_job', '');
         }
 
-        $synced++;
+        // Reviewer photo
+        if ($photo_url === '') {
+            update_post_meta($post_id, '_wgmbr_reviewer_photo', '');
+            delete_post_meta($post_id, '_wgmbr_photo_url');
+            delete_post_meta($post_id, '_wgmbr_photo_pending');
+            continue;
+        }
+
+        $previous_url = $row ? (string) get_post_meta($post_id, '_wgmbr_photo_url', true) : '';
+        $has_local = $row && get_post_meta($post_id, '_wgmbr_reviewer_photo', true) !== '';
+
+        if ($has_local && $previous_url === $photo_url) {
+            continue;
+        }
+
+        update_post_meta($post_id, '_wgmbr_photo_url', $photo_url);
+        // Re-download only when Google changed the photo (not after an upgrade
+        // from a version that did not store the photo URL)
+        $force = ($previous_url !== '' && $previous_url !== $photo_url);
+
+        $local = '';
+        if ($photo_budget > 0) {
+            $photo_budget--;
+            $local = wgmbr_download_profile_photo($photo_url, $review_id, $force);
+        }
+
+        if ($local !== '') {
+            update_post_meta($post_id, '_wgmbr_reviewer_photo', $local);
+            delete_post_meta($post_id, '_wgmbr_photo_pending');
+        } else {
+            update_post_meta($post_id, '_wgmbr_photo_pending', '1');
+            $stats['photos_pending']++;
+        }
     }
 
-    return array(
-        'success' => true,
-        'synced' => $synced,
-        'errors' => $errors,
-        'total' => count($reviews)
-    );
+    // Mirror deletions, only from a complete, non-empty list (a partial fetch
+    // or an unexpected empty response must never wipe the local reviews)
+    if ($complete && !empty($seen)) {
+        foreach ($existing as $review_id => $row) {
+            if (!isset($seen[$review_id])) {
+                // Photo file removed by the before_delete_post hook
+                wp_delete_post((int) $row->post_id, true);
+                $stats['deleted']++;
+            }
+        }
+    }
+
+    return $stats;
 }

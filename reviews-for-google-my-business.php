@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Reviews for Google My Business
  * Description: Display your Google My Business reviews on your website for free. Improve your credibility and gain trust. Category system, full customization, and flexible shortcode.
- * Version: 1.1.3
+ * Version: 1.2.0
  * Requires at least: 6.8
  * Requires PHP: 8.0
  * Author: Wolvesart
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 
 // Define plugin constants
 // Using WGMBR prefix (5+ characters) for WordPress.org compliance
-define('WGMBR_VERSION', '1.1.3');
+define('WGMBR_VERSION', '1.2.0');
 define('WGMBR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WGMBR_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WGMBR_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -95,6 +95,7 @@ class WGMBR_Plugin {
         require_once WGMBR_PLUGIN_DIR . 'includes/config.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/post-types.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/api.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/sync.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/shortcode.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/admin.php';
     }
@@ -164,11 +165,15 @@ class WGMBR_Plugin {
         wgmbr_register_review_post_type();
         wgmbr_register_category_taxonomy();
 
+        // Automatic synchronization (WP-Cron)
+        wgmbr_schedule_sync();
+
         flush_rewrite_rules();
     }
 
     // Actions when deactivating the plugin
     public function deactivate() {
+        wgmbr_unschedule_all();
         flush_rewrite_rules();
     }
 

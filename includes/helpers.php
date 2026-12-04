@@ -546,12 +546,15 @@ function wgmbr_get_client_id() {
 }
 
 /**
- * Whether a client secret is stored (no decryption involved)
+ * Whether a usable client secret is stored
+ * A secret that cannot be decrypted (e.g. database copied from a site with
+ * other WordPress salts) counts as missing, so the admin asks for it again.
+ * Admin screens only: the front end never calls this.
  *
  * @return bool
  */
 function wgmbr_has_client_secret() {
-    return (string) get_option('wgmbr_client_secret', '') !== '';
+    return wgmbr_get_client_secret() !== '';
 }
 
 /**

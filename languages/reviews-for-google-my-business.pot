@@ -1331,3 +1331,58 @@ msgstr ""
 #: templates/admin-page.php:419
 msgid "Display reviews in random order"
 msgstr ""
+
+msgid "A synchronization is already running. Please try again in a few minutes."
+msgstr ""
+
+msgid "Unable to get a valid Google access token. Please reconnect your Google account."
+msgstr ""
+
+msgid "automatic"
+msgstr ""
+
+msgid "manual"
+msgstr ""
+
+#, php-format
+msgid "Last synchronization %1$s ago (%2$s) failed: %3$s"
+msgstr ""
+
+#, php-format
+msgid "Last synchronization %1$s ago (%2$s): %3$d new, %4$d updated, %5$d removed"
+msgstr ""
+
+msgid "No synchronization yet."
+msgstr ""
+
+#, php-format
+msgid "Next automatic synchronization: %s"
+msgstr ""
+
+msgid "Automatic synchronization is disabled."
+msgstr ""
+
+#, php-format
+msgid "%1$d reviews synchronized: %2$d new, %3$d updated, %4$d removed"
+msgstr ""
+
+msgid "5. Automatic synchronization"
+msgstr ""
+
+msgid "New, edited and deleted Google reviews are mirrored on your site automatically. Job titles and categories you assigned are kept."
+msgstr ""
+
+msgid "Frequency"
+msgstr ""
+
+msgid "Twice a day"
+msgstr ""
+
+msgid "Once a day (recommended)"
+msgstr ""
+
+msgid "Once a week"
+msgstr ""
+
+msgid "Disabled (manual sync only)"
+msgstr ""

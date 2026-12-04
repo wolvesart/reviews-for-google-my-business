@@ -263,6 +263,46 @@ if (!defined('ABSPATH')) {
                             </div>
                             <div id="gmb-test-result"></div>
                         </div>
+
+                        <div class="card" id="wgmbr-auto-sync">
+                            <h2><?php esc_html_e('5. Automatic synchronization', 'reviews-for-google-my-business'); ?></h2>
+                            <p><?php esc_html_e('New, edited and deleted Google reviews are mirrored on your site automatically. Job titles and categories you assigned are kept.', 'reviews-for-google-my-business'); ?></p>
+
+                            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                                <?php wp_nonce_field('wgmbr_save_sync_settings', 'wgmbr_sync_nonce'); ?>
+                                <input type="hidden" name="action" value="wgmbr_save_sync_settings">
+
+                                <table class="form-table">
+                                    <tr>
+                                        <th scope="row">
+                                            <label for="wgmbr_sync_frequency"><?php esc_html_e('Frequency', 'reviews-for-google-my-business'); ?></label>
+                                        </th>
+                                        <td>
+                                            <?php
+                                            $wgmbr_frequency_labels = array(
+                                                'twicedaily' => __('Twice a day', 'reviews-for-google-my-business'),
+                                                'daily' => __('Once a day (recommended)', 'reviews-for-google-my-business'),
+                                                'weekly' => __('Once a week', 'reviews-for-google-my-business'),
+                                                'off' => __('Disabled (manual sync only)', 'reviews-for-google-my-business'),
+                                            );
+                                            ?>
+                                            <select name="wgmbr_sync_frequency" id="wgmbr_sync_frequency">
+                                                <?php foreach ($wgmbr_frequency_labels as $wgmbr_value => $wgmbr_label): ?>
+                                                    <option value="<?php echo esc_attr($wgmbr_value); ?>" <?php selected(wgmbr_get_sync_frequency(), $wgmbr_value); ?>>
+                                                        <?php echo esc_html($wgmbr_label); ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <p class="description"><?php echo wp_kses_post(wgmbr_get_sync_status_html()); ?></p>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <button type="submit" class="button button-primary">
+                                    <?php esc_html_e('Save', 'reviews-for-google-my-business'); ?>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                     <?php require WGMBR_PLUGIN_DIR . 'template-parts/notice-configuration.php'; ?>
                 </div>

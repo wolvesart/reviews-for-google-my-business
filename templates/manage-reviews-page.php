@@ -68,6 +68,7 @@ if (!defined('ABSPATH')) {
                         <?php esc_html_e('Sync Reviews from API', 'reviews-for-google-my-business'); ?>
                     </button>
                 </div>
+                <p class="description gmb-sync-info"><?php echo wp_kses_post(wgmbr_get_sync_status_html()); ?></p>
                 <div id="sync-result"></div>
             </div>
 

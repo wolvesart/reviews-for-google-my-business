@@ -54,3 +54,12 @@
     }
   }
 }
+// Automatic sync status (Configuration + Reviews pages)
+.gmb-sync-status.is-error {
+  color: #d63638;
+  font-weight: 600;
+}
+
+.gmb-sync-info {
+  margin: 8px 0 0;
+}

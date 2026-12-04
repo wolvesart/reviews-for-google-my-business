@@ -41,11 +41,22 @@ $wgmbr_options = array(
     'wgmbr_color_show_more',
     'wgmbr_radius_card',
     'wgmbr_layout',
+    // Synchronization
+    'wgmbr_sync_frequency',
+    'wgmbr_last_sync',
+    'wgmbr_google_stats',
 );
 
 foreach ($wgmbr_options as $wgmbr_option) {
     delete_option($wgmbr_option);
 }
+
+// ============================================================================
+// SCHEDULED EVENTS
+// ============================================================================
+
+wp_clear_scheduled_hook('wgmbr_cron_sync');
+wp_clear_scheduled_hook('wgmbr_cron_photos');
 
 // ============================================================================
 // TRANSIENTS

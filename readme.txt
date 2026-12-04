@@ -3,7 +3,7 @@ Contributors: @fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
 Tested up to: 7.0
-Stable tag: 1.1.3
+Stable tag: 1.2.0
 Requires PHP: 8.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -269,6 +269,21 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 
 == Changelog ==
 
+= 1.2.0 - 2026-12-04 =
+
+**New Features:**
+
+* Automatic synchronization: reviews are now synchronized in the background (twice a day, daily or weekly, daily by default) using WP-Cron. Configure it in Google Reviews → Configuration → Automatic synchronization.
+* Reviews deleted on Google are now removed from your site; edited reviews are updated. Job titles and categories you assigned are kept.
+* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour).
+
+**Improvements:**
+
+* Faster synchronization: reviews unchanged on Google are skipped without any database write.
+* Reviewer photos are downloaded in small batches in the background, so large review sets no longer risk a timeout. A photo changed on Google is refreshed.
+* Google's own average rating and total review count are now stored at each synchronization.
+* Credentials that cannot be decrypted (for example after copying the database to another site) are now reported as missing instead of "configured".
+
 = 1.1.3 - 2026-12-04 =
 
 **Security:**
@@ -454,6 +469,9 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 * Fixed review card width in slider mode
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Reviews now synchronize automatically every day (configurable), and reviews deleted on Google are removed from your site.
 
 = 1.1.3 =
 Security release: closes REST API access to reviews, stronger credential encryption and OAuth PKCE. Recommended for all users.

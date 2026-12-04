@@ -183,7 +183,8 @@ function wgmbr_settings_page()
         wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'reviews-for-google-my-business'));
     }
 
-    $has_token = get_option('wgmbr_access_token') ? true : false;
+    // Usable connection = a refresh token that can be decrypted
+    $has_token = wgmbr_get_token('wgmbr_refresh_token') !== '';
     $available_locations = get_option('wgmbr_available_locations', array());
     $current_account_id = get_option('wgmbr_account_id');
     $current_location_id = get_option('wgmbr_location_id');
@@ -283,9 +284,8 @@ function wgmbr_clear_cache_ajax()
         return;
     }
 
-    // Delete cache transient
-    delete_transient('wgmbr_reviews_cache');
     delete_transient('wgmbr_avg_rating_cache');
+    delete_option('wgmbr_last_sync');
 
     // Delete all review CPTs
     $args = array(
@@ -327,9 +327,9 @@ function wgmbr_test_connection_ajax()
         return;
     }
 
-    $data = wgmbr_fetch_reviews();
+    $data = wgmbr_run_sync('manual');
 
-    if (isset($data['error']) && $data['error']) {
+    if (!empty($data['error'])) {
         $error_data = array(
             'message' => $data['message']
         );
@@ -340,7 +340,7 @@ function wgmbr_test_connection_ajax()
 
         wp_send_json_error($error_data);
     } else {
-        wp_send_json_success(array('count' => count($data['reviews'])));
+        wp_send_json_success(array('count' => $data['reviews_count']));
     }
 }
 
@@ -645,14 +645,10 @@ function wgmbr_sync_reviews_ajax()
     // Set rate limit timestamp
     set_transient('wgmbr_last_sync_time', time(), 120); // 2 minutes expiry
 
-    // Delete cache
-    delete_transient('wgmbr_reviews_cache');
-    delete_transient('wgmbr_avg_rating_cache');
+    // Retrieve reviews from the API and mirror them locally
+    $data = wgmbr_run_sync('manual');
 
-    // Retrieve reviews from the API
-    $data = wgmbr_fetch_reviews();
-
-    if (isset($data['error']) && $data['error']) {
+    if (!empty($data['error'])) {
         wp_send_json_error(array(
             'message' => $data['message'],
             'details' => isset($data['api_response']) ? $data['api_response'] : null
@@ -660,16 +656,19 @@ function wgmbr_sync_reviews_ajax()
         return;
     }
 
-    // Count synchronized reviews
-    $synced_count = count($data['reviews']);
+    $stats = $data['stats'];
 
     wp_send_json_success(array(
         'message' => sprintf(
-        /* translators: 1: Display numbers of reviews successfully synchronized */
-            esc_html__('%d reviews successfully synchronized', 'reviews-for-google-my-business'),
-            $synced_count
+            /* translators: 1: reviews returned by Google, 2: new reviews, 3: updated reviews, 4: removed reviews */
+            esc_html__('%1$d reviews synchronized: %2$d new, %3$d updated, %4$d removed', 'reviews-for-google-my-business'),
+            $data['reviews_count'],
+            $stats['created'],
+            $stats['updated'],
+            $stats['deleted']
         ),
-        'count' => $synced_count
+        'count' => $data['reviews_count'],
+        'stats' => $stats,
     ));
 }
 
