@@ -23,7 +23,7 @@ function wgmbr_enqueue_frontend_styles() {
         'wgmbr-frontend-styles',
         WGMBR_PLUGIN_URL . 'assets/css/frontend.css',
         array(),
-        WGMBR_VERSION
+        wgmbr_asset_version('assets/css/frontend.css')
     );
 
     if (wgmbr_get_layout() === 'masonry') {
@@ -31,14 +31,14 @@ function wgmbr_enqueue_frontend_styles() {
             'wgmbr-masonry-styles',
             WGMBR_PLUGIN_URL . 'assets/css/masonry.css',
             array('wgmbr-frontend-styles'),
-            WGMBR_VERSION
+            wgmbr_asset_version('assets/css/masonry.css')
         );
     } else {
         wp_enqueue_style(
             'wgmbr-slider-styles',
             WGMBR_PLUGIN_URL . 'assets/css/slider.css',
             array('wgmbr-frontend-styles'),
-            WGMBR_VERSION
+            wgmbr_asset_version('assets/css/slider.css')
         );
     }
 
@@ -59,7 +59,7 @@ function wgmbr_enqueue_frontend_scripts() {
         'wgmbr-frontend-app',
         WGMBR_PLUGIN_URL . 'assets/js/app.js',
         array(),
-        WGMBR_VERSION,
+        wgmbr_asset_version('assets/js/app.js'),
         true  // Load in footer
     );
 
@@ -68,7 +68,7 @@ function wgmbr_enqueue_frontend_scripts() {
             'wgmbr-frontend-masonry',
             WGMBR_PLUGIN_URL . 'assets/js/masonry.js',
             array('wgmbr-frontend-app'),
-            WGMBR_VERSION,
+            wgmbr_asset_version('assets/js/masonry.js'),
             true
         );
 
@@ -84,7 +84,7 @@ function wgmbr_enqueue_frontend_scripts() {
             'wgmbr-frontend-slider',
             WGMBR_PLUGIN_URL . 'assets/js/slider.js',
             array('wgmbr-frontend-app'),
-            WGMBR_VERSION,
+            wgmbr_asset_version('assets/js/slider.js'),
             true
         );
 

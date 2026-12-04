@@ -90,7 +90,7 @@ function wgmbr_enqueue_admin_assets($hook)
         'wgmbr-admin-styles',
         WGMBR_PLUGIN_URL . 'assets/css/admin.css',
         array(),
-        WGMBR_VERSION
+        wgmbr_asset_version('assets/css/admin.css')
     );
 
     // ESCAPE LATE: Properly escape URL for CSS output
@@ -104,7 +104,7 @@ function wgmbr_enqueue_admin_assets($hook)
             'wgmbr-frontend-styles',
             WGMBR_PLUGIN_URL . 'assets/css/frontend.css',
             array(),
-            WGMBR_VERSION
+            wgmbr_asset_version('assets/css/frontend.css')
         );
     }
 
@@ -112,7 +112,7 @@ function wgmbr_enqueue_admin_assets($hook)
         'wgmbr-admin-scripts',
         WGMBR_PLUGIN_URL . 'assets/js/admin.js',
         array(),
-        WGMBR_VERSION,
+        wgmbr_asset_version('assets/js/admin.js'),
         true
     );
 
@@ -146,7 +146,7 @@ function wgmbr_enqueue_admin_assets($hook)
             'wgmbr-manage-reviews-scripts',
             WGMBR_PLUGIN_URL . 'assets/js/manage-reviews.js',
             array(),
-            WGMBR_VERSION,
+            wgmbr_asset_version('assets/js/manage-reviews.js'),
             true
         );
 

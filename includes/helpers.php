@@ -873,3 +873,19 @@ function wgmbr_api_error_response($message, $status_code = null, $details = arra
 
     return $response;
 }
+
+/**
+ * Version string of a plugin asset, for cache busting
+ *
+ * The file modification time changes at every build, so browsers and page
+ * caches never keep a stale script or stylesheet within the same release.
+ *
+ * @param string $relative_path Path from the plugin root, e.g. "assets/js/admin.js"
+ * @return string
+ */
+function wgmbr_asset_version($relative_path) {
+    $file = WGMBR_PLUGIN_DIR . ltrim($relative_path, '/');
+    $mtime = file_exists($file) ? filemtime($file) : false;
+
+    return $mtime ? WGMBR_VERSION . '.' . $mtime : WGMBR_VERSION;
+}

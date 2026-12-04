@@ -19,6 +19,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
             showTab(parentTab.dataset.tabContent);
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Keyboard and screen reader users land on the targeted card
+            if (!target.hasAttribute('tabindex')) {
+                target.setAttribute('tabindex', '-1');
+            }
+            target.focus({ preventScroll: true });
             return;
         }
 
@@ -66,6 +72,27 @@ document.addEventListener('DOMContentLoaded', function() {
             const targetTab = this.dataset.tab;
             activateTab(targetTab);
         });
+    });
+
+    // In-page links ("#configuration", "#wgmbr-card-credentials"…) are handled
+    // on click: relying on hashchange alone fails when the URL already ends
+    // with the same hash (no event fires, the tab never switches)
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('.gmb-wrap a[href^="#"]');
+        if (!link) return;
+
+        const name = link.getAttribute('href').substring(1);
+        if (!name) return;
+
+        const isTab = document.querySelector(`[data-tab-content="${name}"]`);
+        const target = document.getElementById(name);
+        if (!isTab && !(target && target.closest('[data-tab-content]'))) return;
+
+        e.preventDefault();
+        if (window.location.hash !== '#' + name) {
+            history.pushState(null, '', '#' + name);
+        }
+        activateTab(name);
     });
 
     // Handle hash changes (browser back/forward)
