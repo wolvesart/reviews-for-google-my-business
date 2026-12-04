@@ -206,7 +206,8 @@ function wgmbr_reviews_shortcode($atts) {
     }
 
     $layout = wgmbr_get_layout();
-    $limit = max(1, (int) $atts['limit']);
+    // VALIDATE: bounded to the plugin maximum (the attribute is author-controlled)
+    $limit = max(1, min((int) $atts['limit'], WGMBR_DEFAULT_REVIEW_LIMIT));
     $has_category_filter = ($atts['category'] !== null);
     $category_param = $has_category_filter ? wgmbr_parse_category_param($atts['category']) : null;
     $has_more = false;

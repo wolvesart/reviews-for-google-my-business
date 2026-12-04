@@ -96,7 +96,7 @@ if (!defined('ABSPATH')) {
                                                        name="wgmbr_client_id"
                                                        id="wgmbr_client_id"
                                                        class="regular-text"
-                                                       value="<?php echo esc_attr(WGMBR_CLIENT_ID); ?>"
+                                                       value="<?php echo esc_attr(wgmbr_get_client_id()); ?>"
                                                        placeholder="123456789.apps.googleusercontent.com"
                                                        required>
                                                 <p class="description">
@@ -115,11 +115,11 @@ if (!defined('ABSPATH')) {
                                                        id="wgmbr_client_secret"
                                                        class="regular-text"
                                                        value=""
-                                                       placeholder="<?php echo WGMBR_CLIENT_SECRET ? esc_attr__('••••••••••••••••', 'reviews-for-google-my-business') : esc_attr__('GOCSPX-xxxxxxxxxxxx', 'reviews-for-google-my-business'); ?>"
-                                                       <?php echo WGMBR_CLIENT_SECRET ? '' : 'required'; ?>>
+                                                       placeholder="<?php echo wgmbr_has_client_secret() ? esc_attr__('••••••••••••••••', 'reviews-for-google-my-business') : esc_attr__('GOCSPX-xxxxxxxxxxxx', 'reviews-for-google-my-business'); ?>"
+                                                       <?php echo wgmbr_has_client_secret() ? '' : 'required'; ?>>
                                                 <p class="description">
                                                     <?php
-                                                    if (WGMBR_CLIENT_SECRET) {
+                                                    if (wgmbr_has_client_secret()) {
                                                         esc_html_e('Leave blank to keep current secret, or enter new secret to update', 'reviews-for-google-my-business');
                                                     } else {
                                                         esc_html_e('Your Google Cloud Client Secret', 'reviews-for-google-my-business');
@@ -137,7 +137,7 @@ if (!defined('ABSPATH')) {
                                                        name="wgmbr_redirect_uri"
                                                        id="wgmbr_redirect_uri"
                                                        class="regular-text"
-                                                       value="<?php echo esc_attr(WGMBR_REDIRECT_URI); ?>"
+                                                       value="<?php echo esc_attr(wgmbr_get_redirect_uri()); ?>"
                                                        placeholder="<?php echo esc_attr(admin_url('admin.php?page=wgmbr-settings&wgmbr_auth=1')); ?>"
                                                        required>
                                                 <p class="description">

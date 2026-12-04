@@ -187,7 +187,7 @@ function wgmbr_settings_page()
     $available_locations = get_option('wgmbr_available_locations', array());
     $current_account_id = get_option('wgmbr_account_id');
     $current_location_id = get_option('wgmbr_location_id');
-    $has_credentials = WGMBR_CLIENT_ID && WGMBR_CLIENT_SECRET;
+    $has_credentials = wgmbr_get_client_id() && wgmbr_has_client_secret();
 
     require_once WGMBR_PLUGIN_DIR . 'templates/admin-page.php';
 }
@@ -460,6 +460,9 @@ function wgmbr_revoke_access()
     }
 
     check_admin_referer('wgmbr_revoke_action');
+
+    // Revoke the grant at Google too, not only locally
+    wgmbr_revoke_token_at_google();
 
     delete_option('wgmbr_access_token');
     delete_option('wgmbr_refresh_token');
@@ -805,8 +808,8 @@ function wgmbr_save_review_ajax()
     // SANITIZE: Clean post ID and ensure it's a positive integer
     $post_id = absint(wp_unslash($_POST['post_id']));
 
-    // VALIDATE: Ensure post ID is valid
-    if ($post_id <= 0) {
+    // VALIDATE: Ensure post ID is valid and is a review (never another post type)
+    if ($post_id <= 0 || get_post_type($post_id) !== 'wgmbr_review') {
         wp_send_json_error(array('message' => esc_html__('Invalid post ID', 'reviews-for-google-my-business')));
         return;
     }

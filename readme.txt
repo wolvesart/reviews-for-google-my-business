@@ -3,7 +3,7 @@ Contributors: @fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
 Tested up to: 7.0
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 Requires PHP: 8.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -129,7 +129,6 @@ Google Privacy Policy: https://policies.google.com/privacy
 **Scopes used:**
 
 * `business.manage` - Permission to manage business information
-* `plus.business.manage` - Legacy Google+ business pages
 
 Google My Business API Terms: https://developers.google.com/my-business/content/terms-of-service
 Google APIs Terms: https://developers.google.com/terms
@@ -269,6 +268,18 @@ Check the **Documentation** tab in the plugin for detailed guides. For issues, v
 This plugin uses a “lazy” caching system to minimize Google My Business API calls.The result: you stay far below Google’s quotas (600 requests/minute).
 
 == Changelog ==
+
+= 1.1.3 - 2026-12-04 =
+
+**Security:**
+
+* Reviews and review categories are no longer exposed in the WordPress REST API, and all their capabilities now require `manage_options`: authors and editors can no longer create, edit or delete reviews.
+* Client secret and OAuth tokens are now encrypted with libsodium (authenticated encryption). Existing values are migrated automatically on the next admin page load.
+* The client secret is now decrypted only when talking to Google, never on regular page loads.
+* OAuth now uses PKCE (RFC 7636) and a per-user state; the deprecated `plus.business.manage` scope was removed.
+* "Revoke access" now also revokes the authorization at Google.
+* Reviewer photos are only downloaded from Google image hosts, with a size limit and protection against requests to internal addresses.
+* Hardened: the review edit endpoint only accepts reviews, the shortcode `limit` is capped at 100, token requests have a timeout.
 
 = 1.1.2 - 2026-07-27 =
 
@@ -443,6 +454,9 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 * Fixed review card width in slider mode
 
 == Upgrade Notice ==
+
+= 1.1.3 =
+Security release: closes REST API access to reviews, stronger credential encryption and OAuth PKCE. Recommended for all users.
 
 = 1.1.2 =
 Fixes broken admin styling on the Configuration and Categories pages for sites running WordPress in a language other than English.

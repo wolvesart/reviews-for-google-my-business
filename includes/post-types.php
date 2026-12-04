@@ -39,15 +39,33 @@ function wgmbr_register_review_post_type() {
         'publicly_queryable'    => false,
         'show_ui'               => false,  // Ne pas afficher l'interface native WordPress
         'show_in_menu'          => false,  // Ne pas créer de menu automatique
-        'query_var'             => true,
+        'query_var'             => false,
         'rewrite'               => false,  // Pas de réécriture d'URL
+        // Reviews are managed by the plugin only: every capability is mapped to
+        // manage_options so authors/editors cannot create or edit reviews
         'capability_type'       => 'post',
+        'capabilities'          => array(
+            'edit_posts'             => 'manage_options',
+            'edit_others_posts'      => 'manage_options',
+            'edit_published_posts'   => 'manage_options',
+            'edit_private_posts'     => 'manage_options',
+            'publish_posts'          => 'manage_options',
+            'delete_posts'           => 'manage_options',
+            'delete_others_posts'    => 'manage_options',
+            'delete_published_posts' => 'manage_options',
+            'delete_private_posts'   => 'manage_options',
+            'read_private_posts'     => 'manage_options',
+            'create_posts'           => 'manage_options',
+        ),
+        'map_meta_cap'          => true,
         'has_archive'           => false,
         'hierarchical'          => false,
         'menu_position'         => null,
         'menu_icon'             => 'dashicons-star-filled',
         'supports'              => array('title', 'editor', 'custom-fields'),
-        'show_in_rest'          => true,   // Support de l'éditeur Gutenberg et REST API
+        // Not exposed in the REST API: the native UI is hidden and the plugin
+        // reads/writes reviews server-side only
+        'show_in_rest'          => false,
     );
 
     register_post_type('wgmbr_review', $args);
@@ -87,8 +105,14 @@ function wgmbr_register_category_taxonomy() {
         'show_admin_column'     => false,  // Ne pas afficher dans la liste des posts
         'show_in_nav_menus'     => false,
         'show_tagcloud'         => false,
-        'show_in_rest'          => true,   // Support REST API
+        'show_in_rest'          => false,  // Managed server-side only
         'rewrite'               => false,
+        'capabilities'          => array(
+            'manage_terms' => 'manage_options',
+            'edit_terms'   => 'manage_options',
+            'delete_terms' => 'manage_options',
+            'assign_terms' => 'manage_options',
+        ),
     );
 
     register_taxonomy('wgmbr_category', array('wgmbr_review'), $args);

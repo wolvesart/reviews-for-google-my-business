@@ -386,123 +386,136 @@ function wgmbr_clean_review_comment($comment)
 // ENCRYPTION / DECRYPTION FOR SENSITIVE DATA
 // ============================================================================
 
+// Marker of values encrypted with libsodium (authenticated encryption, 1.1.3+)
+define('WGMBR_ENC_PREFIX', 'wgmbr_enc2:');
+// Marker of values encrypted with AES-256-CBC by versions 1.0.8 to 1.1.2 (read-only)
+define('WGMBR_LEGACY_ENC_PREFIX', 'wgmbr_enc:');
+
 /**
- * Encrypt sensitive data using WordPress salts
+ * Derive the 256-bit encryption key from the WordPress salts
  *
- * @param string $data Data to encrypt
- * @return string Encrypted data (base64 encoded)
+ * @return string Raw binary key, or empty string when the salts are missing
  */
-function wgmbr_encrypt($data) {
-    if (empty($data)) {
-        return '';
+function wgmbr_crypto_key() {
+    static $key = null;
+
+    if ($key !== null) {
+        return $key;
     }
 
-    // Check if OpenSSL is available
-    if (!function_exists('openssl_encrypt')) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] OpenSSL not available for encryption');
-        return $data; // Fallback: return plain text
+    if (!defined('AUTH_KEY') || !defined('SECURE_AUTH_KEY') || !defined('LOGGED_IN_KEY') || !defined('NONCE_KEY')) {
+        $key = '';
+        return $key;
     }
 
-    // Generate encryption key from WordPress salts
-    // Use constants directly instead of wp_hash() which might not be loaded yet
-    if (!defined('AUTH_KEY') || !defined('SECURE_AUTH_KEY')) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] WordPress salts not defined, cannot encrypt');
-        return $data; // Fallback: return plain text
-    }
+    // Domain-separated from the legacy AES key
+    $key = hash('sha256', 'wgmbr-secretbox|' . AUTH_KEY . SECURE_AUTH_KEY . LOGGED_IN_KEY . NONCE_KEY, true);
 
-    $salt_combo = AUTH_KEY . SECURE_AUTH_KEY . LOGGED_IN_KEY . NONCE_KEY;
-    $key = substr(hash('sha256', $salt_combo, true), 0, 32); // 256-bit key
-
-    // Generate IV (Initialization Vector)
-    $iv_length = openssl_cipher_iv_length('aes-256-cbc');
-    $iv = openssl_random_pseudo_bytes($iv_length);
-
-    // Encrypt
-    $encrypted = openssl_encrypt($data, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
-
-    if ($encrypted === false) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] Failed to encrypt data');
-        return $data; // Fallback: return plain text
-    }
-
-    // Combine IV and encrypted data, base64 encode, and add an explicit marker
-    // so encrypted values can be detected deterministically (no base64 heuristic)
-    return 'wgmbr_enc:' . base64_encode($iv . $encrypted);
+    return $key;
 }
 
 /**
- * Decrypt sensitive data
+ * Encrypt sensitive data (OAuth client secret, tokens) with libsodium
  *
- * @param string $encrypted_data Encrypted data (base64 encoded)
- * @return string Decrypted data
+ * sodium_crypto_secretbox (XSalsa20-Poly1305) authenticates the ciphertext:
+ * a value tampered with in the database fails to decrypt instead of returning
+ * garbage. libsodium ships with PHP 7.2+ and WordPress bundles sodium_compat.
+ *
+ * @param string $data Data to encrypt
+ * @return string Encrypted data, prefixed with WGMBR_ENC_PREFIX
+ */
+function wgmbr_encrypt($data) {
+    if ($data === '' || $data === null) {
+        return '';
+    }
+
+    $key = wgmbr_crypto_key();
+
+    if ($key === '' || !function_exists('sodium_crypto_secretbox')) {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
+        error_log('[GMB Reviews] Encryption unavailable (WordPress salts or libsodium missing), value stored in plain text');
+        return $data;
+    }
+
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $cipher = sodium_crypto_secretbox($data, $nonce, $key);
+
+    return WGMBR_ENC_PREFIX . base64_encode($nonce . $cipher);
+}
+
+/**
+ * Decrypt data encrypted by wgmbr_encrypt() or by older plugin versions
+ *
+ * @param string $encrypted_data Encrypted data
+ * @return string Decrypted data, or empty string when it cannot be decrypted
  */
 function wgmbr_decrypt($encrypted_data) {
     if (empty($encrypted_data)) {
         return '';
     }
 
-    // Check if OpenSSL is available
-    if (!function_exists('openssl_decrypt')) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] OpenSSL not available for decryption');
-        return $encrypted_data; // Fallback: return as-is (might be plain text)
+    if (strpos($encrypted_data, WGMBR_ENC_PREFIX) !== 0) {
+        return wgmbr_decrypt_legacy($encrypted_data);
     }
 
-    // Generate encryption key from WordPress salts (same as encryption)
-    if (!defined('AUTH_KEY') || !defined('SECURE_AUTH_KEY')) {
+    $key = wgmbr_crypto_key();
+    if ($key === '' || !function_exists('sodium_crypto_secretbox_open')) {
+        return '';
+    }
+
+    $raw = base64_decode(substr($encrypted_data, strlen(WGMBR_ENC_PREFIX)), true);
+    if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+        return '';
+    }
+
+    $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $cipher = substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+    $plain = sodium_crypto_secretbox_open($cipher, $nonce, $key);
+
+    if ($plain === false) {
+        // Tampered value or WordPress salts changed since encryption
         // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] WordPress salts not defined, cannot decrypt');
-        return $encrypted_data; // Fallback: return as-is
+        error_log('[GMB Reviews] Failed to decrypt data (tampered value or changed salts)');
+        return '';
+    }
+
+    return $plain;
+}
+
+/**
+ * Decrypt values encrypted with AES-256-CBC by versions 1.0.8 to 1.1.2
+ * Kept read-only so existing installs can be migrated to libsodium
+ *
+ * @param string $encrypted_data Legacy encrypted data (with or without the legacy marker)
+ * @return string Decrypted data, or empty string
+ */
+function wgmbr_decrypt_legacy($encrypted_data) {
+    if (!function_exists('openssl_decrypt') || !defined('AUTH_KEY') || !defined('SECURE_AUTH_KEY')) {
+        return '';
     }
 
     $salt_combo = AUTH_KEY . SECURE_AUTH_KEY . LOGGED_IN_KEY . NONCE_KEY;
     $key = substr(hash('sha256', $salt_combo, true), 0, 32);
 
-    // Strip the explicit marker (values without it were encrypted by older versions)
-    if (strpos($encrypted_data, 'wgmbr_enc:') === 0) {
-        $encrypted_data = substr($encrypted_data, strlen('wgmbr_enc:'));
+    if (strpos($encrypted_data, WGMBR_LEGACY_ENC_PREFIX) === 0) {
+        $encrypted_data = substr($encrypted_data, strlen(WGMBR_LEGACY_ENC_PREFIX));
     }
 
-    // Decode base64
     $data = base64_decode($encrypted_data, true);
-
-    if ($data === false) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] Failed to decode encrypted data');
-        return ''; // Invalid data
-    }
-
-    // Extract IV and encrypted content
     $iv_length = openssl_cipher_iv_length('aes-256-cbc');
 
-    // Check if data is long enough to contain IV
-    if (strlen($data) <= $iv_length) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] Encrypted data too short');
-        return ''; // Invalid data
-    }
-
-    $iv = substr($data, 0, $iv_length);
-    $encrypted = substr($data, $iv_length);
-
-    // Decrypt
-    $decrypted = openssl_decrypt($encrypted, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
-
-    if ($decrypted === false) {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional error logging for security debugging
-        error_log('[GMB Reviews] Failed to decrypt data');
+    if ($data === false || strlen($data) <= $iv_length) {
         return '';
     }
 
-    return $decrypted;
+    $decrypted = openssl_decrypt(substr($data, $iv_length), 'aes-256-cbc', $key, OPENSSL_RAW_DATA, substr($data, 0, $iv_length));
+
+    return ($decrypted === false) ? '' : $decrypted;
 }
 
 /**
- * Check if client secret is stored in encrypted format
- * Helper for migration from plain text to encrypted
+ * Check if a stored value is encrypted (current or legacy format)
  *
  * @param string $value Value to check
  * @return bool True if encrypted, false if plain text
@@ -512,17 +525,59 @@ function wgmbr_is_encrypted($value) {
         return false;
     }
 
-    // Explicit marker: deterministic detection for values encrypted by current versions
-    if (strpos($value, 'wgmbr_enc:') === 0) {
+    if (strpos($value, WGMBR_ENC_PREFIX) === 0 || strpos($value, WGMBR_LEGACY_ENC_PREFIX) === 0) {
         return true;
     }
 
-    // Legacy heuristic (values encrypted before the marker was introduced):
-    // encrypted values are base64 encoded and have a minimum length
+    // Legacy heuristic (client secrets encrypted before any marker existed):
+    // base64 encoded with room for an IV + data
     $decoded = base64_decode($value, true);
 
-    // Check if it's valid base64 and has minimum length for IV + data
-    return ($decoded !== false && strlen($decoded) > openssl_cipher_iv_length('aes-256-cbc'));
+    return ($decoded !== false && function_exists('openssl_cipher_iv_length') && strlen($decoded) > openssl_cipher_iv_length('aes-256-cbc'));
+}
+
+/**
+ * Get the OAuth client ID
+ *
+ * @return string
+ */
+function wgmbr_get_client_id() {
+    return (string) get_option('wgmbr_client_id', '');
+}
+
+/**
+ * Whether a client secret is stored (no decryption involved)
+ *
+ * @return bool
+ */
+function wgmbr_has_client_secret() {
+    return (string) get_option('wgmbr_client_secret', '') !== '';
+}
+
+/**
+ * Get the decrypted OAuth client secret
+ * Decrypted on demand only (token exchange/refresh), never at plugin load
+ *
+ * @return string
+ */
+function wgmbr_get_client_secret() {
+    $stored = (string) get_option('wgmbr_client_secret', '');
+
+    if ($stored === '') {
+        return '';
+    }
+
+    // Plain text values (very old versions) are usable as-is until migrated
+    return wgmbr_is_encrypted($stored) ? wgmbr_decrypt($stored) : $stored;
+}
+
+/**
+ * Get the OAuth redirect URI
+ *
+ * @return string
+ */
+function wgmbr_get_redirect_uri() {
+    return (string) get_option('wgmbr_redirect_uri', admin_url('admin.php?page=wgmbr-settings&wgmbr_auth=1'));
 }
 
 /**
@@ -549,15 +604,15 @@ function wgmbr_store_token($option_name, $token) {
  * @return string Plain token value, or empty string
  */
 function wgmbr_get_token($option_name) {
-    $stored = get_option($option_name, '');
+    $stored = (string) get_option($option_name, '');
 
-    if (empty($stored)) {
+    if ($stored === '') {
         return '';
     }
 
-    // Only the explicit marker identifies an encrypted token: a plain Google
+    // Only an explicit marker identifies an encrypted token: a plain Google
     // token could pass the base64 heuristic and be corrupted by decryption
-    if (strpos($stored, 'wgmbr_enc:') === 0) {
+    if (strpos($stored, WGMBR_ENC_PREFIX) === 0 || strpos($stored, WGMBR_LEGACY_ENC_PREFIX) === 0) {
         return wgmbr_decrypt($stored);
     }
 
@@ -565,33 +620,38 @@ function wgmbr_get_token($option_name) {
 }
 
 /**
- * One-time migration: encrypt credentials stored in plain text by older versions
- * Hooked on admin_init (see config.php) so no DB write happens at plugin load time
+ * Migration: re-encrypt credentials stored in plain text or with the legacy
+ * AES-CBC format using libsodium
+ * Hooked on admin_init (see config.php) so no DB write happens on the front end
  */
 function wgmbr_maybe_migrate_credentials() {
     if (!current_user_can('manage_options')) {
         return;
     }
 
-    // Client secret: plain text (versions without encryption) or encrypted
-    // without the explicit marker (versions <= 1.0.7) — normalize to marked format
-    $secret = get_option('wgmbr_client_secret', '');
-    if (!empty($secret) && strpos($secret, 'wgmbr_enc:') !== 0) {
+    // Client secret: plain text, unmarked legacy, or legacy-marked AES-CBC
+    $secret = (string) get_option('wgmbr_client_secret', '');
+    if ($secret !== '' && strpos($secret, WGMBR_ENC_PREFIX) !== 0) {
         $plain = wgmbr_is_encrypted($secret) ? wgmbr_decrypt($secret) : $secret;
-        if (!empty($plain)) {
+        if ($plain !== '') {
             $encrypted = wgmbr_encrypt($plain);
-            if (wgmbr_is_encrypted($encrypted)) {
+            if (strpos($encrypted, WGMBR_ENC_PREFIX) === 0) {
                 update_option('wgmbr_client_secret', $encrypted);
             }
         }
     }
 
-    // OAuth tokens saved in plain text by versions <= 1.0.7
+    // OAuth tokens: plain text (<= 1.0.7) or legacy-marked AES-CBC (1.0.8 to 1.1.2)
     foreach (array('wgmbr_access_token', 'wgmbr_refresh_token') as $option_name) {
-        $token = get_option($option_name, '');
-        if (!empty($token) && strpos($token, 'wgmbr_enc:') !== 0) {
-            $encrypted = wgmbr_encrypt($token);
-            if (wgmbr_is_encrypted($encrypted)) {
+        $token = (string) get_option($option_name, '');
+        if ($token === '' || strpos($token, WGMBR_ENC_PREFIX) === 0) {
+            continue;
+        }
+
+        $plain = wgmbr_get_token($option_name);
+        if ($plain !== '') {
+            $encrypted = wgmbr_encrypt($plain);
+            if (strpos($encrypted, WGMBR_ENC_PREFIX) === 0) {
                 update_option($option_name, $encrypted);
             }
         }
