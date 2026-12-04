@@ -99,7 +99,7 @@ if (!defined('ABSPATH')) {
                                      alt="<?php echo esc_attr($wgmbr_parsed->name); ?>">
                             <?php else: ?>
                                 <div class="profil-letters">
-                                    <?php echo esc_html(substr($wgmbr_parsed->name, 0, 1)); ?>
+                                    <?php echo esc_html(wgmbr_get_initial($wgmbr_parsed->name)); ?>
                                 </div>
                             <?php endif; ?>
                         </td>

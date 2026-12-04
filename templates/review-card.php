@@ -50,7 +50,7 @@ $wgmbr_parsed_item = isset($wgmbr_parsed_item) ? $wgmbr_parsed_item : null;
                  loading="lazy">
         <?php else: ?>
             <div class="gmb-review-avatar-placeholder">
-                <?php echo esc_html(substr($wgmbr_parsed_item->name, 0, 1)); ?>
+                <?php echo esc_html(wgmbr_get_initial($wgmbr_parsed_item->name)); ?>
             </div>
         <?php endif; ?>
 

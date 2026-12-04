@@ -37,8 +37,9 @@ foreach ($wgmbr_preview_vars as $wgmbr_var_name => $wgmbr_var_value) {
 
 // Real reviews when available, sample data otherwise
 $wgmbr_preview_reviews = wgmbr_get_all_reviews(array('posts_per_page' => 6));
-$wgmbr_preview_average = wgmbr_get_average_rating();
-$wgmbr_preview_total = wgmbr_get_total_reviews_count();
+$wgmbr_preview_summary = wgmbr_get_rating_summary();
+$wgmbr_preview_average = $wgmbr_preview_summary['average_rating'];
+$wgmbr_preview_total = $wgmbr_preview_summary['total'];
 
 if (empty($wgmbr_preview_reviews)) {
     $wgmbr_sample_data = array(

@@ -281,8 +281,15 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 
 * Faster synchronization: reviews unchanged on Google are skipped without any database write.
 * Reviewer photos are downloaded in small batches in the background, so large review sets no longer risk a timeout. A photo changed on Google is refreshed.
-* Google's own average rating and total review count are now stored at each synchronization.
+* The rating summary now shows Google's own average rating and review count (identical to your Business Profile, including ratings left without a comment).
 * Credentials that cannot be decrypted (for example after copying the database to another site) are now reported as missing instead of "configured".
+
+**Bug Fixes:**
+
+* Fixed: reviewer initials with an accent (e.g. "Élodie") were displayed as a broken character.
+* Fixed: the "API not authenticated" setup message was visible to visitors when no review was available; it is now shown to administrators only.
+* Fixed: reviews with an unspecified rating lowered the local average.
+* Fixed: refreshing the location list did not clear its cache on sites using a persistent object cache (Redis, Memcached).
 
 = 1.1.3 - 2026-12-04 =
 

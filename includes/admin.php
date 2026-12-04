@@ -442,7 +442,6 @@ function wgmbr_save_location()
     update_option('wgmbr_account_id', $account_id);
     update_option('wgmbr_location_id', $location_id);
 
-    delete_transient('wgmbr_reviews_cache');
     delete_transient('wgmbr_avg_rating_cache');
 
     wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=location_saved'));
@@ -467,7 +466,6 @@ function wgmbr_revoke_access()
     delete_option('wgmbr_access_token');
     delete_option('wgmbr_refresh_token');
     delete_option('wgmbr_token_expires');
-    delete_transient('wgmbr_reviews_cache');
     delete_transient('wgmbr_avg_rating_cache');
 
     wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=revoked'));

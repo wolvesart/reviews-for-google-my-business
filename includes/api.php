@@ -394,8 +394,9 @@ function wgmbr_list_accounts() {
  * Documentation: https://developers.google.com/my-business/reference/businessinformation/rest/v1/accounts.locations/list
  */
 function wgmbr_list_locations($account_id) {
-    // Check cache first (cache key includes account_id)
-    $cache_key = 'wgmbr_locations_cache_' . md5($account_id);
+    // Check cache first (key includes account_id and a version number bumped to
+    // invalidate every location cache at once, see wgmbr_auto_fetch_accounts_and_locations)
+    $cache_key = 'wgmbr_locations_cache_' . (int) get_option('wgmbr_locations_cache_version', 1) . '_' . md5($account_id);
     $cached = get_transient($cache_key);
 
     if ($cached !== false) {
@@ -756,13 +757,10 @@ add_action('admin_init', 'wgmbr_handle_oauth_callback', 5);
 function wgmbr_auto_fetch_accounts_and_locations() {
     // Clear caches to force fresh data
     delete_transient('wgmbr_accounts_cache');
-    // We'll also need to clear all location caches, but we don't know the account IDs yet
-    // So we'll use a wildcard delete pattern - WordPress transients are stored with prefix
-    global $wpdb;
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Wildcard delete of transients, no WP function available for this pattern
-    $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_wgmbr_locations_cache_%'");
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Wildcard delete of transient timeouts, no WP function available for this pattern
-    $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_wgmbr_locations_cache_%'");
+    // Invalidate every location cache (account IDs are not known yet) by bumping
+    // the version in their key: works with a persistent object cache too, where
+    // transients are not stored in the options table. Old entries simply expire.
+    update_option('wgmbr_locations_cache_version', (int) get_option('wgmbr_locations_cache_version', 1) + 1, false);
 
     $accounts_response = wgmbr_list_accounts();
 

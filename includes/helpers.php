@@ -252,7 +252,8 @@ function wgmbr_get_average_rating()
             WHERE pm.meta_key = %s
             AND p.post_type = %s
             AND p.post_status = %s
-            AND pm.meta_value != ''",
+            AND pm.meta_value != ''
+            AND CAST(pm.meta_value AS DECIMAL(3,2)) > 0",
             '_wgmbr_rating',
             'wgmbr_review',
             'publish'
@@ -276,6 +277,53 @@ function wgmbr_get_total_reviews_count()
 {
     $count = wp_count_posts('wgmbr_review');
     return isset($count->publish) ? (int)$count->publish : 0;
+}
+
+/**
+ * First letter of a reviewer name, multibyte-safe ("Élodie" → "É", not a
+ * broken byte), used when the reviewer has no photo
+ *
+ * @param string $name Reviewer name
+ * @return string
+ */
+function wgmbr_get_initial($name)
+{
+    $name = trim((string) $name);
+
+    if ($name === '') {
+        return '';
+    }
+
+    // mb_substr() is always available (WordPress polyfills it)
+    $initial = mb_substr($name, 0, 1, 'UTF-8');
+
+    return function_exists('mb_strtoupper') ? mb_strtoupper($initial, 'UTF-8') : $initial;
+}
+
+/**
+ * Average rating and review count shown in the summary
+ *
+ * Uses Google's own figures (stored at each synchronization), which match
+ * the Business Profile and include ratings left without a comment. Falls
+ * back to the local reviews before the first synchronization.
+ *
+ * @return array { @type float $average_rating, @type int $total }
+ */
+function wgmbr_get_rating_summary()
+{
+    $stats = get_option('wgmbr_google_stats');
+
+    if (is_array($stats) && !empty($stats['total']) && !empty($stats['average_rating'])) {
+        return array(
+            'average_rating' => (float) $stats['average_rating'],
+            'total' => (int) $stats['total'],
+        );
+    }
+
+    return array(
+        'average_rating' => wgmbr_get_average_rating(),
+        'total' => wgmbr_get_total_reviews_count(),
+    );
 }
 
 /**

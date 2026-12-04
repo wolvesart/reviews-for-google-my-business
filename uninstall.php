@@ -45,6 +45,7 @@ $wgmbr_options = array(
     'wgmbr_sync_frequency',
     'wgmbr_last_sync',
     'wgmbr_google_stats',
+    'wgmbr_locations_cache_version',
 );
 
 foreach ($wgmbr_options as $wgmbr_option) {
@@ -62,7 +63,7 @@ wp_clear_scheduled_hook('wgmbr_cron_photos');
 // TRANSIENTS
 // ============================================================================
 
-delete_transient('wgmbr_reviews_cache');
+delete_transient('wgmbr_reviews_cache'); // Removed in 1.2.0, cleanup of older installs
 delete_transient('wgmbr_avg_rating_cache');
 delete_transient('wgmbr_accounts_cache');
 delete_transient('wgmbr_oauth_state');

@@ -188,8 +188,13 @@ function wgmbr_reviews_shortcode($atts) {
     $has_token = get_option('wgmbr_access_token') ? true : false;
     $total_reviews = wgmbr_get_total_reviews_count();
 
-    // If not authenticated and no reviews exist, show error message
+    // If not authenticated and no reviews exist: setup hint for administrators
+    // only, nothing for visitors (an admin message must never show publicly)
     if (!$has_token && $total_reviews === 0) {
+        if (!current_user_can('manage_options')) {
+            return '';
+        }
+
         $admin_url = admin_url('admin.php?page=wgmbr-settings');
         return sprintf(
             '<div class="gmb-notice warning">
@@ -242,13 +247,16 @@ function wgmbr_reviews_shortcode($atts) {
     // Convert show_summary to boolean
     $show_summary = filter_var($atts['show_summary'], FILTER_VALIDATE_BOOLEAN);
 
+    // Summary figures (Google's own when available, see wgmbr_get_rating_summary)
+    $summary = $show_summary ? wgmbr_get_rating_summary() : array('average_rating' => 0, 'total' => 0);
+
     // Prepare data for template (compatible format with old system)
     $data = array(
         'error' => false,
         'source' => 'Custom Post Type',
         'reviews' => $reviews,
-        'total' => wgmbr_get_total_reviews_count(),
-        'average_rating' => wgmbr_get_average_rating(),
+        'total' => $summary['total'],
+        'average_rating' => $summary['average_rating'],
         'show_summary' => $show_summary,  // Summary display control
         'layout' => $layout,
         'has_more' => $has_more,
