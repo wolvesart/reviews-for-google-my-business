@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Reviews for Google My Business
  * Description: Display your Google My Business reviews on your website for free. Improve your credibility and gain trust. Category system, full customization, and flexible shortcode.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.8
  * Requires PHP: 8.0
  * Author: Wolvesart
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 
 // Define plugin constants
 // Using WGMBR prefix (5+ characters) for WordPress.org compliance
-define('WGMBR_VERSION', '1.2.0');
+define('WGMBR_VERSION', '1.3.0');
 define('WGMBR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WGMBR_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WGMBR_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -45,9 +45,7 @@ define('WGMBR_ADMIN_REVIEWS_PER_PAGE', 20);
 
 // Layouts
 define('WGMBR_DEFAULT_LAYOUT', 'slider');
-define('WGMBR_ALLOWED_LAYOUTS', array('slider', 'masonry'));
-define('WGMBR_MASONRY_INITIAL', 9);
-define('WGMBR_MASONRY_BATCH', 9);
+define('WGMBR_MASONRY_INITIAL', 9); // "Show more" first batch of the 1.2 masonry (default widget)
 
 // Cache durations
 define('WGMBR_CACHE_DURATION', HOUR_IN_SECONDS);
@@ -100,6 +98,7 @@ class WGMBR_Plugin {
         require_once WGMBR_PLUGIN_DIR . 'includes/widgets.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/shortcode.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/admin.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/admin-widgets.php';
     }
 
     // Initializes WordPress hooks

@@ -78,3 +78,22 @@
   gap: 16px;
   margin-top: 24px;
 }
+// Save button of the widget editor: the state is shown in the button, like
+// the Copy button ("Saving…", then "Saved" with a check)
+.gmb-btn-icon.is-save {
+  display: none;
+
+  .button.is-saved & {
+    display: block;
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 9L6.91667 12L12 4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E");
+  }
+}
+
+.button.button-primary.is-saved {
+  background-color: var(--color-green-100) !important;
+}
+
+.button.button-primary.is-save-error {
+  background-color: var(--color-danger-50) !important;
+  color: var(--color-danger-700) !important;
+}

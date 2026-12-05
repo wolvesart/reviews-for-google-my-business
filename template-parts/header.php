@@ -11,9 +11,4 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
         ?>
     </div>
     <h1><?php esc_html_e('Reviews for Google My Business', 'reviews-for-google-my-business'); ?></h1>
-    <div class="infos">
-        <ul>
-            <li><span class="dashicons dashicons-admin-page"></span><a href="<?php echo esc_url(admin_url('admin.php?page=wgmbr-settings#help')); ?>"><?php esc_html_e('Documentation', 'reviews-for-google-my-business'); ?></a></li>
-        </ul>
-    </div>
 </div>

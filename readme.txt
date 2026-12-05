@@ -3,7 +3,7 @@ Contributors: @fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
 Tested up to: 7.0
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 Requires PHP: 8.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -36,7 +36,9 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 
 **Display & Layout:**
 
-* Two layouts: responsive slider or Masonry grid
+* Saved widgets: each one has its own reviews, layout and style, and its own shortcode
+* Five layouts: grid, masonry, slider, list and a Google rating badge
+* Columns on desktop and on mobile, "Show more" button
 * Beautiful card design with customizable colors
 * Author photos (automatically downloaded and stored locally)
 * "Read more" button for long reviews
@@ -54,7 +56,7 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 * Customize all colors (cards, stars, text, accents)
 * Adjustable border radius
 * Responsive design for all devices
-* No coding required - visual customization panel
+* No coding required - widget editor with a live preview (desktop and mobile)
 
 **Performance & Security:**
 
@@ -67,17 +69,18 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 
 = Simple shortcode usage =
 
-To display Google My Business reviews on your site, just copy the shortcode and paste the shortcode in your pages, posts or widgets directly in the text editor.
+Create a widget in **Google Reviews → Configuration → Widgets**, choose its reviews, layout and style while watching the live preview, then copy its shortcode (for example `[wgmbr_reviews id="12"]`) and paste the shortcode in your pages, posts or widgets directly in the text editor.
 The shortcode will automatically transform into visible content on your site! You can place it anywhere: in a page, a post, or even in a widget area depending on your theme.
 
 = Full customization =
 
-Access the customization panel in **Google Reviews → Configuration → Customization** to personalize:
+Each widget has its own style, set in the **Style** tab of the widget editor:
 
 * Card background colors
 * Star colors
 * Text colors
-* Accent colors (navigation, buttons)
+* Accent color (slider, badge and window buttons)
+* "Show more" button color
 * Border radius
 
 = Enterprise-grade security =
@@ -118,7 +121,7 @@ Google Privacy Policy: https://policies.google.com/privacy
 **Service:** Google My Business Account Management API
 **Domain:** mybusinessaccountmanagement.googleapis.com
 **Purpose:** Retrieve your Google Business Profile accounts
-**When used:** During setup, when clicking "Refresh Locations" and when you click "Check again with Google" in the setup checklist
+**When used:** During setup, when clicking "Refresh Locations"
 **Data sent:** Access token only
 
 **Service:** Google My Business Business Information API
@@ -247,15 +250,15 @@ Yes! Add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]
 
 = Can I customize the design? =
 
-Absolutely! Go to **Google Reviews → Configuration → Customization** to customize:
+Absolutely! Open a widget in **Google Reviews → Configuration → Widgets** and use its **Style** tab:
 
 * Card background color
 * Star color
 * Text colors
-* Accent colors
+* Accent color
 * Border radius
 
-All changes apply instantly without coding.
+The preview shows every change instantly, on desktop and on mobile. Each widget has its own style.
 
 = Will this work with my theme? =
 
@@ -271,7 +274,7 @@ The plugin automatically adapts! With 1-2 reviews, it displays them in a static 
 
 = Can I display reviews on multiple pages? =
 
-Yes! Use the shortcode on as many pages as you want. Each page can have different settings (limit, category, etc.).
+Yes! Use the shortcode on as many pages as you want, and create as many widgets as you need: a slider on the home page, a badge in the footer, a list of the "Training" reviews on the training page… Several widgets can share the same page.
 
 = Is this GDPR compliant? =
 
@@ -291,6 +294,25 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 
 == Changelog ==
 
+= 1.3.0 =
+
+**New Features:**
+
+* Widgets: create as many widgets as you want in the new Widgets tab. Each widget has its own reviews (number, categories, order), layout and style, and its own shortcode `[wgmbr_reviews id="…"]`.
+* Widget editor with a live preview of the real widget, on desktop and on mobile.
+* Three new layouts: Grid, List and Badge. The badge shows your Google rating; on click it opens the reviews in a window (with a "Leave a review" button) or your Google profile.
+* Number of columns on desktop (1 to 4) and on mobile (1 or 2) for the grid, masonry and slider; number of reviews visible before the "Show more" button.
+* Several widgets can share a page: each slider and each "Show more" button works on its own.
+
+**Compatibility:**
+
+* Your shortcodes keep working: `[wgmbr_reviews]` without id displays the default widget, created from your current layout and colors. The `limit`, `category`, `order` and `show_summary` attributes still apply and take precedence over the widget.
+* The Shortcode and Customization tabs are replaced by the Widgets tab.
+
+**Performance:**
+
+* Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
+
 = 1.2.0 - 2026-12-04 =
 
 **New Features:**
@@ -308,7 +330,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 
 **Guided setup:**
 
-* New setup checklist (Configuration and Documentation tabs) that ticks itself: credentials, Google connection, API access approved, APIs enabled, location, reviews imported, automatic synchronization. A "Check again with Google" button checks the current state.
+* New setup checklist (Configuration and Documentation tabs) that ticks itself: credentials, Google connection, API access approved, APIs enabled, location, reviews imported, automatic synchronization.
 * Google errors are now explained: an API not enabled (with a direct link to enable it), access not approved yet (quota of 0), expired connection, Google account without access to the profile.
 * Rewritten Documentation: prerequisites (profile verified for 60+ days, website, project number), access request first since Google takes up to 14 days, app publication to avoid a disconnection every 7 days, the three APIs to enable, up-to-date troubleshooting.
 * Ready-to-use prompt for an AI assistant that can act in the browser, filled in with your website and redirect URI, with a Copy button.
@@ -516,6 +538,9 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Fixed review card width in slider mode
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+New Widgets tab: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working.
 
 = 1.2.0 =
 Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.

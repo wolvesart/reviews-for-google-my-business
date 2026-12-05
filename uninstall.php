@@ -48,6 +48,9 @@ $wgmbr_options = array(
     'wgmbr_locations_cache_version',
     'wgmbr_api_health',
     'wgmbr_photos_webp',
+    // Widgets
+    'wgmbr_default_widget_id',
+    'wgmbr_location_links',
 );
 
 foreach ($wgmbr_options as $wgmbr_option) {
@@ -112,6 +115,20 @@ $wgmbr_review_ids = get_posts(array(
 
 foreach ($wgmbr_review_ids as $wgmbr_review_id) {
     wp_delete_post($wgmbr_review_id, true);
+}
+
+// Delete the saved widgets (settings in post meta)
+$wgmbr_widget_ids = get_posts(array(
+    'post_type'      => 'wgmbr_widget',
+    'post_status'    => 'any',
+    'posts_per_page' => -1,
+    'fields'         => 'ids',
+));
+
+delete_metadata('user', 0, 'wgmbr_dismissed_shortcodes_notice', '', true);
+
+foreach ($wgmbr_widget_ids as $wgmbr_widget_id) {
+    wp_delete_post($wgmbr_widget_id, true);
 }
 
 // ============================================================================

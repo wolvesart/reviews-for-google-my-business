@@ -217,36 +217,6 @@ function wgmbr_get_api_health() {
     return is_array($health) ? $health : array();
 }
 
-/**
- * Call Google now to check access (used by the "Check again" button)
- *
- * Without a selected location, accounts and locations are fetched (this also
- * fills the location list). With a location, one page of reviews is
- * requested: it tests the three APIs and the approval in a few requests.
- */
-function wgmbr_check_api_access() {
-    if (wgmbr_get_token('wgmbr_refresh_token') === '') {
-        return;
-    }
-
-    $access_token = wgmbr_get_valid_access_token();
-    if (!$access_token) {
-        return; // wgmbr_refresh_access_token() recorded the failure
-    }
-
-    if (!WGMBR_ACCOUNT_ID || !WGMBR_LOCATION_ID) {
-        wgmbr_auto_fetch_accounts_and_locations();
-        return;
-    }
-
-    delete_transient('wgmbr_accounts_cache');
-    $accounts = wgmbr_list_accounts();
-
-    if (!isset($accounts['error'])) {
-        wgmbr_fetch_reviews_page($access_token, WGMBR_ACCOUNT_ID . '/' . WGMBR_LOCATION_ID);
-    }
-}
-
 // ============================================================================
 // SETUP CHECKLIST
 // ============================================================================
@@ -441,25 +411,6 @@ function wgmbr_get_setup_checklist_html() {
                 </li>
             <?php endforeach; ?>
         </ol>
-
-        <?php if (wgmbr_get_token('wgmbr_refresh_token') !== ''): ?>
-            <p class="gmb-setup-actions">
-                <button type="button" class="button button-secondary gmb-setup-recheck">
-                    <?php esc_html_e('Check again with Google', 'reviews-for-google-my-business'); ?>
-                </button>
-                <?php if (!empty($health['time'])): ?>
-                    <span class="description">
-                        <?php
-                        printf(
-                            /* translators: %s: human readable time difference, e.g. "5 minutes" */
-                            esc_html__('Last answer from Google: %s ago', 'reviews-for-google-my-business'),
-                            esc_html(human_time_diff((int) $health['time']))
-                        );
-                        ?>
-                    </span>
-                <?php endif; ?>
-            </p>
-        <?php endif; ?>
     </div>
     <?php
     return ob_get_clean();
@@ -518,7 +469,7 @@ function wgmbr_get_doc_steps_status($steps = null) {
             'pending',
             __('Google has not approved this Google Cloud project yet.', 'reviews-for-google-my-business'),
             $config_card,
-            __('Check again from the Configuration tab', 'reviews-for-google-my-business')
+            __('Open the Configuration tab', 'reviews-for-google-my-business')
         );
     } else {
         $doc[2] = $status('todo');
@@ -645,28 +596,6 @@ function wgmbr_get_doc_steps_status_html() {
 
     return $html;
 }
-
-/**
- * AJAX: call Google now, then return the refreshed checklist
- */
-function wgmbr_check_setup_ajax() {
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error(array('message' => esc_html__('Insufficient permissions', 'reviews-for-google-my-business')));
-    }
-
-    check_ajax_referer('wgmbr_admin_actions', 'nonce');
-
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above
-    if (!empty($_POST['check'])) {
-        wgmbr_check_api_access();
-    }
-
-    wp_send_json_success(array(
-        'html' => wgmbr_get_setup_checklist_html(),
-        'doc' => wgmbr_get_doc_steps_status_html(),
-    ));
-}
-add_action('wp_ajax_wgmbr_check_setup', 'wgmbr_check_setup_ajax');
 
 // ============================================================================
 // AI ASSISTANT PROMPT

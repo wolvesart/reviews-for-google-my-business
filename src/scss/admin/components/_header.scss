@@ -26,35 +26,4 @@
     flex: 1;
     font-weight: 700;
   }
-
-  .infos {
-    margin: 0;
-
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      gap: 12px;
-
-      li {
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        color: var(--color-green-800);
-
-        a {
-          text-decoration: none;
-          color: var(--color-green-800);
-          font-size: 14px;
-          font-weight: 400;
-
-          &:hover {
-            text-decoration: underline;
-          }
-        }
-      }
-    }
-  }
 }

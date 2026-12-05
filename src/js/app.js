@@ -1,6 +1,7 @@
-// Common frontend script: review modal + "Read more" detection.
-// Layout-specific behavior lives in slider.js (Swiper) and masonry.js (AJAX
-// "Show more"), loaded conditionally depending on the active layout.
+// Common frontend script: review modal (cards and badge) + "Read more"
+// detection. Layout-specific behavior lives in slider.js (Swiper) and
+// show-more.js (AJAX "Show more" of grid, masonry and list), loaded only for
+// the layouts of the page.
 
 document.addEventListener('DOMContentLoaded', function() {
     // Modal functionality for GMB Reviews

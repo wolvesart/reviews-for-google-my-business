@@ -245,35 +245,36 @@ function replaceDocStatuses(statuses) {
 }
 
 document.addEventListener('click', function(e) {
-    // "Check again with Google"
-    const recheck = e.target.closest('.gmb-setup-recheck');
-    if (recheck) {
-        recheck.disabled = true;
-        recheck.textContent = wgmbrAdmin.i18n.checking;
+    // Copy a widget shortcode (Widgets tab)
+    const copyTextBtn = e.target.closest('[data-gmb-copy-text]');
+    if (copyTextBtn) {
+        const text = copyTextBtn.dataset.gmbCopyText;
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(
+                () => wgmbrCopyFeedback(copyTextBtn, true),
+                () => wgmbrCopyFeedback(copyTextBtn, false)
+            );
+        } else {
+            wgmbrCopyFeedback(copyTextBtn, false);
+        }
+        return;
+    }
 
-        const formData = new FormData();
-        formData.append('action', 'wgmbr_check_setup');
-        formData.append('nonce', wgmbrAdmin.nonce);
-        formData.append('check', '1');
+    // Delete a widget: confirm first
+    // Notice closed for good ("Your current shortcodes keep working")
+    const dismissBtn = e.target.closest('[data-gmb-dismiss-notice]');
+    if (dismissBtn) {
+        const data = new FormData();
+        data.append('action', 'wgmbr_dismiss_shortcodes_notice');
+        data.append('nonce', dismissBtn.dataset.gmbDismissNotice);
+        fetch(wgmbrAdmin.ajaxUrl, { method: 'POST', body: data, credentials: 'same-origin' });
+        dismissBtn.closest('.gmb-notice').remove();
+        return;
+    }
 
-        fetch(wgmbrAdmin.ajaxUrl, { method: 'POST', body: formData })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success && data.data.html) {
-                    replaceSetupChecklists(data.data.html);
-                    if (data.data.doc) {
-                        replaceDocStatuses(data.data.doc);
-                    }
-                    const first = document.querySelector('.gmb-setup-recheck');
-                    if (first) first.focus();
-                } else {
-                    throw new Error(data.data && data.data.message ? data.data.message : wgmbrAdmin.i18n.unknownError);
-                }
-            })
-            .catch(error => {
-                recheck.disabled = false;
-                recheck.textContent = wgmbrAdmin.i18n.networkError + ' ' + error.message;
-            });
+    const confirmLink = e.target.closest('[data-gmb-confirm]');
+    if (confirmLink && !window.confirm(confirmLink.dataset.gmbConfirm)) {
+        e.preventDefault();
         return;
     }
 
@@ -313,329 +314,6 @@ document.addEventListener('click', function(e) {
         }
     }
 });
-window.resetGMBCustomization = function(btn) {
-    if (!confirm(wgmbrAdmin.i18n.confirmReset)) {
-        return;
-    }
-
-    const originalText = btn.textContent;
-
-    btn.disabled = true;
-    btn.textContent = wgmbrAdmin.i18n.loading;
-
-    const formData = new FormData();
-    formData.append('action', 'wgmbr_reset_customization');
-    formData.append('nonce', wgmbrAdmin.nonce);
-
-    fetch(wgmbrAdmin.ajaxUrl, {
-        method: 'POST',
-        body: formData
-    })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('HTTP error ' + response.status);
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.success) {
-                // Force page reload to update the form with default values
-                window.location.reload();
-            } else {
-                alert(wgmbrAdmin.i18n.errorResetting + ' ' + (data.data?.message || wgmbrAdmin.i18n.unknownError));
-                btn.disabled = false;
-                btn.textContent = originalText;
-            }
-        })
-        .catch(error => {
-            alert(wgmbrAdmin.i18n.networkError + ' ' + error.message);
-            btn.disabled = false;
-            btn.textContent = originalText;
-        });
-}
-
-// ============================================================================
-// AJAX CUSTOMIZATION FORM
-// ============================================================================
-
-document.addEventListener('DOMContentLoaded', function() {
-    const customizationForm = document.getElementById('gmb-customization-form');
-
-    if (customizationForm) {
-        customizationForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            const submitBtn = customizationForm.querySelector('button[type="submit"]');
-            const originalText = submitBtn.textContent;
-
-            // Disable submit button
-            submitBtn.disabled = true;
-            submitBtn.textContent = wgmbrAdmin.i18n.loading || 'Saving...';
-
-            // Prepare form data
-            const formData = new FormData(customizationForm);
-
-            // Send AJAX request
-            fetch(wgmbrAdmin.ajaxUrl, {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    submitBtn.textContent = wgmbrAdmin.i18n?.saved || '✓ Saved';
-                    submitBtn.classList.add('is-success');
-
-                    // Reset button state after 2 seconds
-                    setTimeout(() => {
-                        submitBtn.textContent = originalText;
-                        submitBtn.classList.remove('is-success');
-                        submitBtn.disabled = false;
-                    }, 2000);
-                } else {
-                    submitBtn.textContent = wgmbrAdmin.i18n?.errorSaving || 'Error';
-                    submitBtn.classList.add('is-error');
-
-                    setTimeout(() => {
-                        submitBtn.textContent = originalText;
-                        submitBtn.classList.remove('is-error');
-                        submitBtn.disabled = false;
-                    }, 3000);
-                }
-            })
-            .catch(error => {
-                submitBtn.textContent = wgmbrAdmin.i18n?.errorSaving || 'Error';
-                submitBtn.classList.add('is-error');
-
-                setTimeout(() => {
-                    submitBtn.textContent = originalText;
-                    submitBtn.classList.remove('is-error');
-                    submitBtn.disabled = false;
-                }, 3000);
-            });
-        });
-    }
-});
-
-// ============================================================================
-// COLOR PICKER WITH HEX INPUT SYNC (All fields)
-// ============================================================================
-
-document.addEventListener('DOMContentLoaded', function() {
-    // List of all color fields
-    const colorFields = [
-        'wgmbr_color_card_bg',
-        'wgmbr_color_star',
-        'wgmbr_color_text_primary',
-        'wgmbr_color_accent',
-        'wgmbr_color_text_resume',
-        'wgmbr_color_show_more'
-    ];
-
-    // Initialize sync for each color field
-    colorFields.forEach(function(fieldName) {
-        const colorPicker = document.getElementById(fieldName + '_picker');
-        const hexInput = document.getElementById(fieldName + '_hex');
-        const hiddenInput = document.getElementById(fieldName);
-
-        if (!colorPicker || !hexInput || !hiddenInput) return;
-
-        const pill = colorPicker.closest('.input-color');
-
-        // Clicking the pill (outside the hex input) opens the native picker
-        if (pill) {
-            pill.addEventListener('click', function(e) {
-                if (e.target === pill) {
-                    colorPicker.click();
-                }
-            });
-        }
-
-        // Sync color picker → hex input
-        colorPicker.addEventListener('input', function() {
-            const color = this.value.toUpperCase();
-            hexInput.value = color;
-            hiddenInput.value = color;
-        });
-
-        // Sync hex input → color picker
-        // Invalid state is shown on the pill border (the hex input is borderless)
-        hexInput.addEventListener('input', function() {
-            let value = this.value.trim().toUpperCase();
-
-            // Auto-add # if missing
-            if (value && !value.startsWith('#')) {
-                value = '#' + value;
-                this.value = value;
-            }
-
-            // Validate hex format
-            if (/^#[0-9A-F]{6}$/i.test(value)) {
-                colorPicker.value = value;
-                hiddenInput.value = value;
-                if (pill) pill.style.borderColor = '';
-            } else if (value.length >= 7) {
-                if (pill) pill.style.borderColor = '#dc3232';
-            }
-        });
-
-        // Clean up on blur
-        hexInput.addEventListener('blur', function() {
-            if (!/^#[0-9A-F]{6}$/i.test(this.value)) {
-                this.value = colorPicker.value;
-                if (pill) pill.style.borderColor = '';
-            }
-        });
-    });
-});
-
-// ============================================================================
-// CUSTOMIZATION LIVE PREVIEW
-// ============================================================================
-// The preview stage is server-rendered with the real frontend markup; live
-// updates only rewrite scoped CSS custom properties (no AJAX, no re-render)
-
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('gmb-customization-form');
-    const stage = document.querySelector('.gmb-preview-stage');
-
-    if (!form || !stage) return;
-
-    // Map option field name -> CSS custom property
-    const cssVarMap = {
-        wgmbr_color_card_bg: '--gmb-color-card-bg',
-        wgmbr_color_star: '--gmb-color-star',
-        wgmbr_color_text_primary: '--gmb-color-text-primary',
-        wgmbr_color_text_resume: '--gmb-color-text-resume',
-        wgmbr_color_accent: '--gmb-color-accent',
-        wgmbr_color_show_more: '--gmb-color-show-more'
-    };
-
-    form.addEventListener('input', function(e) {
-        const target = e.target;
-
-        // Layout switch (radio buttons): update the preview and the
-        // layout-specific style fields visibility
-        if (target.name === 'wgmbr_layout') {
-            stage.dataset.layout = target.value;
-            form.dataset.layout = target.value;
-            return;
-        }
-
-        // Border radius
-        if (target.id === 'wgmbr_radius_card') {
-            const radius = parseInt(target.value, 10);
-            if (!isNaN(radius) && radius >= 0) {
-                stage.style.setProperty('--gmb-radius-card', radius + 'px');
-            }
-            return;
-        }
-
-        // Color fields: events come from the picker or the hex input,
-        // both ids are "<field>_picker" / "<field>_hex"
-        const fieldName = target.id.replace(/_(picker|hex)$/, '');
-        const cssVar = cssVarMap[fieldName];
-
-        if (cssVar && /^#[0-9A-F]{6}$/i.test(target.value)) {
-            stage.style.setProperty(cssVar, target.value);
-        }
-    });
-});
-
-// ============================================================================
-// OTHERS
-// ============================================================================
-
-window.wgmbrCopyShortcode = function(btn) {
-    // Get shortcode text
-    const shortcode = document.getElementById("gmb-shortcode");
-
-    if (!shortcode) {
-        console.error('Shortcode element not found');
-        return;
-    }
-
-    // Copy to clipboard
-    navigator.clipboard.writeText(shortcode.textContent)
-        .then(() => {
-            // Visual feedback in button
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<span class="dashicons dashicons-yes"></span> ' + (wgmbrAdmin.i18n?.copied || 'Copied!');
-
-            // Restore button after 2 seconds
-            setTimeout(() => {
-                btn.innerHTML = originalHTML;
-            }, 2000);
-        })
-        .catch(err => {
-            console.error('Failed to copy shortcode:', err);
-            alert('Failed to copy shortcode');
-        });
-}
-
-// ============================================================================
-// SHORTCODE GENERATOR
-// ============================================================================
-
-window.wgmbrGenerateShortcode = function() {
-    const limit = document.getElementById('gmb-gen-limit').value;
-    const categoriesContainer = document.getElementById('gmb-gen-categories');
-    const showSummary = document.getElementById('gmb-gen-summary').checked;
-    const orderSelect = document.getElementById('gmb-gen-order');
-    const outputElement = document.getElementById('gmb-generated-shortcode');
-
-    if (!outputElement) return;
-
-    // Get selected categories from checkboxes
-    const selectedCategories = Array.from(categoriesContainer.querySelectorAll('input[name="gen_category_slugs[]"]:checked'))
-        .map(checkbox => checkbox.value);
-
-    // Build shortcode
-    let shortcode = '[wgmbr_reviews';
-
-    // Add limit parameter only if different from default value
-    if (limit && limit !== '100') {
-        shortcode += ' limit="' + limit + '"';
-    }
-
-    // Add categories
-    if (selectedCategories.length > 0) {
-        shortcode += ' category="' + selectedCategories.join(',') + '"';
-    }
-
-    // Add show_summary only if false
-    if (!showSummary) {
-        shortcode += ' show_summary="false"';
-    }
-
-    // Add order only if different from default ("recent")
-    if (orderSelect && orderSelect.value === 'random') {
-        shortcode += ' order="random"';
-    }
-
-    shortcode += ']';
-
-    // Update display
-    outputElement.textContent = shortcode;
-}
-
-window.wgmbrCopyGeneratedShortcode = function(btn) {
-    const shortcode = document.getElementById("gmb-generated-shortcode");
-
-    if (!shortcode) {
-        console.error('Generated shortcode element not found');
-        return;
-    }
-
-    if (!navigator.clipboard) {
-        wgmbrCopyFeedback(btn, false);
-        return;
-    }
-
-    navigator.clipboard.writeText(shortcode.textContent)
-        .then(() => wgmbrCopyFeedback(btn, true))
-        .catch(() => wgmbrCopyFeedback(btn, false));
-}
 
 /**
  * Copy button feedback (Figma "btn-copy", state "copied"): the label becomes

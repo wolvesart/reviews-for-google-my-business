@@ -62,10 +62,8 @@ function wgmbr_widget_defaults() {
     return array(
         // Content
         'limit' => 12,
-        'min_rating' => 0,
         'categories' => array(),
         'order' => 'recent',
-        'hide_empty' => false,
         'show_summary' => true,
 
         // Layout
@@ -73,7 +71,6 @@ function wgmbr_widget_defaults() {
         'columns' => 3,
         'columns_mobile' => 1,
         'initial' => 6,
-        'show_more' => true,
         'badge_click' => 'modal',
         'badge_logo' => true,
         'badge_review_button' => true,
@@ -131,7 +128,6 @@ function wgmbr_sanitize_widget_settings($raw) {
 
     // Content
     $clean['limit'] = $int('limit', 1, WGMBR_DEFAULT_REVIEW_LIMIT);
-    $clean['min_rating'] = $int('min_rating', 0, 5);
     $clean['categories'] = array();
     if (isset($raw['categories']) && is_array($raw['categories'])) {
         $clean['categories'] = array_values(array_unique(array_filter(array_map(function ($slug) {
@@ -139,7 +135,6 @@ function wgmbr_sanitize_widget_settings($raw) {
         }, $raw['categories']))));
     }
     $clean['order'] = $pick('order', array('recent', 'random'));
-    $clean['hide_empty'] = $bool('hide_empty');
     $clean['show_summary'] = $bool('show_summary');
 
     // Layout
@@ -147,7 +142,6 @@ function wgmbr_sanitize_widget_settings($raw) {
     $clean['columns'] = $int('columns', 1, 4);
     $clean['columns_mobile'] = $int('columns_mobile', 1, 2);
     $clean['initial'] = $int('initial', 1, WGMBR_DEFAULT_REVIEW_LIMIT);
-    $clean['show_more'] = $bool('show_more');
     $clean['badge_click'] = $pick('badge_click', array('modal', 'google'));
     $clean['badge_logo'] = $bool('badge_logo');
     $clean['badge_review_button'] = $bool('badge_review_button');
@@ -372,22 +366,6 @@ function wgmbr_query_widget_reviews($settings, $count, $exclude = array()) {
         $args['tax_query'] = wgmbr_build_category_tax_query($settings['categories']);
     }
 
-    if ($settings['min_rating'] > 0) {
-        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Rating filter, small table
-        $args['meta_query'] = array(
-            array(
-                'key' => '_wgmbr_rating',
-                'value' => (int) $settings['min_rating'],
-                'compare' => '>=',
-                'type' => 'NUMERIC',
-            ),
-        );
-    }
-
-    if ($settings['hide_empty']) {
-        $args['wgmbr_has_comment'] = true;
-    }
-
     $result = wgmbr_get_all_reviews_with_query($args);
 
     return array(
@@ -395,24 +373,6 @@ function wgmbr_query_widget_reviews($settings, $count, $exclude = array()) {
         'found' => (int) $result['query']->found_posts,
     );
 }
-
-/**
- * "Hide reviews without a comment": WP_Query has no argument for an empty
- * post content, add the condition when our query var is set
- *
- * @param string $where
- * @param WP_Query $query
- * @return string
- */
-function wgmbr_filter_reviews_with_comment($where, $query) {
-    if ($query->get('wgmbr_has_comment')) {
-        global $wpdb;
-        $where .= " AND {$wpdb->posts}.post_content <> ''";
-    }
-
-    return $where;
-}
-add_filter('posts_where', 'wgmbr_filter_reviews_with_comment', 10, 2);
 
 // ============================================================================
 // STYLE

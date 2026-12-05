@@ -144,18 +144,6 @@ function wgmbr_get_all_reviews_with_query($args = array())
 }
 
 /**
- * Get the active display layout, validated against the safelist
- *
- * @return string 'slider' or 'masonry'
- */
-function wgmbr_get_layout()
-{
-    $layout = get_option('wgmbr_layout', WGMBR_DEFAULT_LAYOUT);
-
-    return in_array($layout, WGMBR_ALLOWED_LAYOUTS, true) ? $layout : WGMBR_DEFAULT_LAYOUT;
-}
-
-/**
  * Parse the shortcode category attribute into a WP_Query-friendly value
  *
  * @param string $raw Raw category attribute ('' = reviews without category, comma-separated = multiple)

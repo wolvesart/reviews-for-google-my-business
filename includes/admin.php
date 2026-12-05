@@ -98,14 +98,10 @@ function wgmbr_enqueue_admin_assets($hook)
     $custom_css = '.gmb-header { background-image: url("' . $pattern_url . '") !important; }';
     wp_add_inline_style('wgmbr-admin-styles', $custom_css);
 
-    // Frontend card styles for the live preview on the Customization tab
-    if ($hook === $settings_hook) {
-        wp_enqueue_style(
-            'wgmbr-frontend-styles',
-            WGMBR_PLUGIN_URL . 'assets/css/frontend.css',
-            array(),
-            wgmbr_asset_version('assets/css/frontend.css')
-        );
+    // Widget editor: the live preview is the real widget, with the files of
+    // the site (cards, modal, slider)
+    if ($hook === $settings_hook && wgmbr_get_edited_widget_id()) {
+        wgmbr_enqueue_widget_editor_assets();
     }
 
     wp_enqueue_script(
@@ -131,11 +127,8 @@ function wgmbr_enqueue_admin_assets($hook)
             'connectionSuccessful' => esc_html__('Connection successful!', 'reviews-for-google-my-business'),
             'reviewsFetched' => esc_html__('reviews fetched.', 'reviews-for-google-my-business'),
             'error' => esc_html__('Error:', 'reviews-for-google-my-business'),
-            'confirmReset' => esc_html__('Are you sure you want to reset customization to default values?', 'reviews-for-google-my-business'),
-            'errorResetting' => esc_html__('Error resetting customization:', 'reviews-for-google-my-business'),
             'copied' => esc_html__('Copied!', 'reviews-for-google-my-business'),
             'copyFailed' => esc_html__('Copy failed: select the text and press Ctrl+C (Cmd+C on Mac).', 'reviews-for-google-my-business'),
-            'checking' => esc_html__('Checking with Google...', 'reviews-for-google-my-business'),
             'technicalDetails' => esc_html__('Technical details (Google response)', 'reviews-for-google-my-business'),
         )
     ));
@@ -484,141 +477,6 @@ function wgmbr_revoke_access()
 }
 
 add_action('admin_post_wgmbr_revoke', 'wgmbr_revoke_access');
-
-/**
- * Process customization options save (helper function)
- * Used by both POST and AJAX handlers to avoid code duplication
- *
- * Note: Nonce verification is performed by the calling functions:
- * - wgmbr_save_customization() uses check_admin_referer()
- * - wgmbr_save_customization_ajax() uses check_ajax_referer()
- *
- * Security: Implements "Sanitize Early, Escape Late, Always Validate" principle
- */
-function wgmbr_process_customization_save()
-{
-    // Define color options with their keys
-    $color_options = array(
-        'wgmbr_color_card_bg',
-        'wgmbr_color_star',
-        'wgmbr_color_text_primary',
-        'wgmbr_color_accent',
-        'wgmbr_color_text_resume',
-        'wgmbr_color_show_more',
-    );
-
-    // Process color options
-    foreach ($color_options as $key) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-        if (isset($_POST[$key])) {
-            // Step 1: SANITIZE - Unslash and sanitize as text field
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-            $sanitized_value = sanitize_text_field(wp_unslash($_POST[$key]));
-
-            // Step 2: VALIDATE - Ensure it's a valid hex color
-            $validated_color = sanitize_hex_color($sanitized_value);
-
-            // Step 3: VALIDATE - Only save if it's a valid hex color
-            if ($validated_color !== null) {
-                update_option($key, $validated_color);
-            }
-        }
-    }
-
-    // Process layout option
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-    if (isset($_POST['wgmbr_layout'])) {
-        // Step 1: SANITIZE - Unslash and sanitize as key
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-        $layout = sanitize_key(wp_unslash($_POST['wgmbr_layout']));
-
-        // Step 2: VALIDATE - Safelist against allowed layouts (strict comparison)
-        if (in_array($layout, WGMBR_ALLOWED_LAYOUTS, true)) {
-            update_option('wgmbr_layout', $layout);
-        }
-    }
-
-    // Process border radius option
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-    if (isset($_POST['wgmbr_radius_card'])) {
-        // Step 1: SANITIZE - Unslash and sanitize as text field
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by calling function
-        $sanitized_value = sanitize_text_field(wp_unslash($_POST['wgmbr_radius_card']));
-
-        // Step 2: SANITIZE - Convert to absolute integer (removes any non-numeric chars)
-        $int_value = absint($sanitized_value);
-
-        // Step 3: VALIDATE - Ensure radius is within reasonable bounds (0-100 pixels)
-        if ($int_value >= 0 && $int_value <= 100) {
-            update_option('wgmbr_radius_card', $int_value);
-        }
-    }
-}
-
-
-// Save customization
-function wgmbr_save_customization()
-{
-    if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have sufficient permissions.', 'reviews-for-google-my-business'));
-    }
-
-    check_admin_referer('wgmbr_save_customization', 'wgmbr_customization_nonce');
-
-    wgmbr_process_customization_save();
-
-    wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=customization_saved') . '#customization');
-    exit;
-}
-
-add_action('admin_post_wgmbr_save_customization', 'wgmbr_save_customization');
-
-
-// Save customization (AJAX version)
-function wgmbr_save_customization_ajax()
-{
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error(array('message' => esc_html__('Insufficient permissions', 'reviews-for-google-my-business')));
-        return;
-    }
-
-    check_ajax_referer('wgmbr_save_customization', 'wgmbr_customization_nonce');
-
-    wgmbr_process_customization_save();
-
-    wp_send_json_success(array('message' => esc_html__('Customization saved successfully', 'reviews-for-google-my-business')));
-}
-
-add_action('wp_ajax_wgmbr_save_customization', 'wgmbr_save_customization_ajax');
-
-
-// Reset customisation
-function wgmbr_reset_customization_ajax()
-{
-    if (!current_user_can('manage_options')) {
-        wp_send_json_error(array('message' => esc_html__('Insufficient permissions', 'reviews-for-google-my-business')));
-        return;
-    }
-
-    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wgmbr_admin_actions')) {
-        wp_send_json_error(array('message' => esc_html__('Security check failed', 'reviews-for-google-my-business')));
-        return;
-    }
-
-    delete_option('wgmbr_color_card_bg');
-    delete_option('wgmbr_radius_card');
-    delete_option('wgmbr_color_star');
-    delete_option('wgmbr_color_text_primary');
-    delete_option('wgmbr_color_text_resume');
-    delete_option('wgmbr_color_accent');
-    delete_option('wgmbr_color_show_more');
-    delete_option('wgmbr_layout');
-
-    wp_send_json_success();
-}
-
-add_action('wp_ajax_wgmbr_reset_customization', 'wgmbr_reset_customization_ajax');
-
 
 // Synchronized reviews from API to CPT
 

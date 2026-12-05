@@ -63,7 +63,7 @@ function wgmbr_enqueue_frontend_assets($settings) {
         }
     }
 
-    if (in_array($layout, array('grid', 'masonry', 'list'), true) && $settings['show_more']
+    if (in_array($layout, array('grid', 'masonry', 'list'), true)
         && !wp_script_is('wgmbr-frontend-show-more', 'enqueued')) {
         wp_enqueue_script(
             'wgmbr-frontend-show-more',
@@ -207,8 +207,9 @@ function wgmbr_render_widget($settings, $is_preview = false) {
     $limit = (int) $settings['limit'];
     $has_more = false;
 
-    if (in_array($layout, array('grid', 'masonry', 'list'), true) && $settings['show_more']) {
-        // First batch only, the next ones load on demand ("Show more")
+    if (in_array($layout, array('grid', 'masonry', 'list'), true)) {
+        // First batch only, the next ones load on demand: the "Show more"
+        // button shows as long as reviews remain within the widget limit
         $result = wgmbr_query_widget_reviews($settings, min((int) $settings['initial'], $limit));
         $has_more = count($result['reviews']) < $limit && $result['found'] > count($result['reviews']);
     } else {
@@ -226,23 +227,6 @@ function wgmbr_render_widget($settings, $is_preview = false) {
     ob_start();
     require WGMBR_PLUGIN_DIR . 'templates/reviews-display.php';
     return ob_get_clean();
-}
-
-/**
- * Shortcode attributes that override the widget settings, sent back by the
- * "Show more" button so the next batches use the same filters
- *
- * @param array $settings Resolved settings
- * @return array
- */
-function wgmbr_get_shortcode_overrides($settings) {
-    $overrides = array();
-
-    if (isset($settings['overrides']) && is_array($settings['overrides'])) {
-        $overrides = $settings['overrides'];
-    }
-
-    return $overrides;
 }
 
 // ============================================================================
