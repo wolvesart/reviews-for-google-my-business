@@ -18,6 +18,15 @@
   }
 }
 
+// Reviews page: "Last synchronization … ago" next to the sync button
+.gmb-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
 .gmb-sync-info {
-  margin: 8px 0 0;
+  margin: 0;
 }

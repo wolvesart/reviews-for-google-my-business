@@ -64,11 +64,16 @@ if (!defined('ABSPATH')) {
                         ?>
                     </h2>
 
-                    <button type="button" class="button button-primary" onclick="wgmbr_syncReviewsFromAPI()">
-                        <?php esc_html_e('Sync Reviews from API', 'reviews-for-google-my-business'); ?>
-                    </button>
+                    <div class="gmb-sync-actions">
+                        <?php $wgmbr_last_sync = wgmbr_get_last_sync_label(); ?>
+                        <?php if ($wgmbr_last_sync !== ''): ?>
+                            <span class="description gmb-sync-info"><?php echo esc_html($wgmbr_last_sync); ?></span>
+                        <?php endif; ?>
+                        <button type="button" class="button button-primary" onclick="wgmbr_syncReviewsFromAPI()">
+                            <?php esc_html_e('Sync Reviews from API', 'reviews-for-google-my-business'); ?>
+                        </button>
+                    </div>
                 </div>
-                <p class="description gmb-sync-info"><?php echo wp_kses_post(wgmbr_get_sync_status_html()); ?></p>
                 <div id="sync-result"></div>
             </div>
 
@@ -122,8 +127,14 @@ if (!defined('ABSPATH')) {
                         <td>
                             <div class="gmb-categories-checkboxes"
                                  data-post-id="<?php echo esc_attr($wgmbr_parsed->post_id); ?>">
-                                <?php if (!empty($categories) && !is_wp_error($categories)): ?>
-                                    <?php foreach ($categories as $cat): ?>
+                                <?php if (!empty($categories) && !is_wp_error($categories)):
+                                    // Ticked categories first: visible without scrolling the box
+                                    $wgmbr_row_categories = $categories;
+                                    usort($wgmbr_row_categories, function ($a, $b) use ($wgmbr_parsed) {
+                                        return (int) in_array($b->term_id, $wgmbr_parsed->category_ids) - (int) in_array($a->term_id, $wgmbr_parsed->category_ids);
+                                    });
+                                    ?>
+                                    <?php foreach ($wgmbr_row_categories as $cat): ?>
                                         <label class="gmb-category-checkbox">
                                             <input type="checkbox"
                                                    name="category_ids[]"

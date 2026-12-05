@@ -30,7 +30,7 @@ $wgmbr_default_id = wgmbr_get_default_widget_id();
 
         <?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only status flag ?>
         <?php if (isset($_GET['status']) && $_GET['status'] === 'widget_deleted'): ?>
-            <div class="gmb-notice success" role="status">
+            <div class="gmb-notice success" role="status" data-gmb-autohide>
                 <p><?php esc_html_e('Widget deleted', 'reviews-for-google-my-business'); ?></p>
             </div>
         <?php endif; ?>

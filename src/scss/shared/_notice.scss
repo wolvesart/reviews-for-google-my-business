@@ -110,3 +110,9 @@
     background-image: $gmb-icon-danger;
   }
 }
+
+// Temporary notice fading out (data-gmb-autohide)
+.gmb-notice.is-hiding {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}

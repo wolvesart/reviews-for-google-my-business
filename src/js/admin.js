@@ -351,3 +351,22 @@ function wgmbrCopyFeedback(btn, ok) {
         }
     }, 2000);
 }
+// Temporary notices ("Widget deleted"): fade out after a few seconds, and
+// drop the status from the URL so a reload does not show them again
+document.addEventListener('DOMContentLoaded', function() {
+    const notices = document.querySelectorAll('[data-gmb-autohide]');
+    if (!notices.length) return;
+
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('status')) {
+        url.searchParams.delete('status');
+        window.history.replaceState(null, '', url.toString());
+    }
+
+    notices.forEach(notice => {
+        setTimeout(() => {
+            notice.classList.add('is-hiding');
+            setTimeout(() => notice.remove(), 300);
+        }, 4000);
+    });
+});

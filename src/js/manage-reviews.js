@@ -79,6 +79,9 @@ document.addEventListener('DOMContentLoaded', () => {
     })
       .then(r => r.json())
       .then(d => {
+        if (d.success) {
+          sortCheckedCategories(row.querySelector('.gmb-categories-checkboxes'));
+        }
         btn.textContent = d.success ? wgmbrManage.i18n.updated : wgmbrManage.i18n.error;
         btn.className = d.success ? 'button button-small is-success' : 'button button-small is-error';
         setTimeout(() => {
@@ -210,3 +213,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+// Ticked categories first (as rendered by the server), each group in
+// alphabetical order. Done after saving, not on each tick: a box must not
+// move away from under the cursor.
+function sortCheckedCategories(box) {
+  if (!box) return;
+  const labels = Array.from(box.querySelectorAll('.gmb-category-checkbox'));
+  const checked = labels.filter(label => label.querySelector('input').checked);
+  const unchecked = labels.filter(label => !label.querySelector('input').checked);
+  const byName = (a, b) => a.textContent.trim().localeCompare(b.textContent.trim());
+  checked.sort(byName).concat(unchecked.sort(byName)).forEach(label => box.appendChild(label));
+  box.scrollTop = 0;
+}

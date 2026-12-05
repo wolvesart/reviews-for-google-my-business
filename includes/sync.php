@@ -343,6 +343,27 @@ function wgmbr_get_sync_status_html() {
 }
 
 /**
+ * Short line next to the sync button of the reviews page:
+ * "Last synchronization 2 hours ago" (details stay in the Configuration tab)
+ *
+ * @return string Plain text, empty before the first synchronization
+ */
+function wgmbr_get_last_sync_label() {
+    $last = get_option('wgmbr_last_sync');
+    if (!is_array($last) || empty($last['time'])) {
+        return '';
+    }
+
+    return sprintf(
+        /* translators: %s: time ago, e.g. "2 hours" */
+        !empty($last['error'])
+            ? __('Last synchronization %s ago failed', 'reviews-for-google-my-business')
+            : __('Last synchronization %s ago', 'reviews-for-google-my-business'),
+        human_time_diff((int) $last['time'], time())
+    );
+}
+
+/**
  * Save the automatic sync frequency (admin-post)
  */
 function wgmbr_save_sync_settings() {
