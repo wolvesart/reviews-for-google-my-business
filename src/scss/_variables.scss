@@ -13,12 +13,48 @@ $colors: (
         green-100: #A6EDDD,
         green-200: #68DAC0,
         green-800: #073034,
+        grey-50: #F1F5F5,
         grey-100: #E5EBEA,
         grey-200: #C8D5D2,
         grey-500: #687571,
-        grey-800: #495653
+        grey-800: #495653,
+        // Status colors (Figma "Assets": pills, notices, icons)
+        info-50: #F0FBF9,
+        warning-50: #FFF3CD,
+        warning-400: #FFB400,
+        warning-900: #4D3600,
+        danger-50: #FCF0F1,
+        danger-400: #F47D7D,
+        danger-700: #B32D2E,
+        danger-900: #610000
 );
+
+// Status icons (Figma "Assets": Info, To do, Warning, Danger). Drawn as
+// background images so that they scale to any size (16px in pills, 18px in
+// notices)
+$gmb-icon-info: url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='22' height='22' rx='11' fill='%2368DAC0'/%3E%3Cpath d='M8 11.75L10.1875 14L14 8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E");
+$gmb-icon-todo: url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='9.5' stroke-width='3' stroke='%23495653'/%3E%3C/svg%3E");
+$gmb-icon-warning: url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='22' height='22' rx='5' fill='%23FFB400'/%3E%3Cpath d='M11 7V11M11 15H11.01' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%234D3600'/%3E%3C/svg%3E");
+$gmb-icon-danger: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8.64002 2.97129C9.79443 1.01205 12.2352 0.411933 14.0916 1.63172C14.6052 1.96906 15.0396 2.42739 15.36 2.97129L23.4013 16.6114C24.5569 18.5706 23.9893 21.1495 22.1329 22.3693C21.5102 22.7811 20.7837 23.0001 20.0413 23H3.95761C1.7724 23 0 21.13 0 18.82C0 18.039 0.207601 17.2738 0.597602 16.6102L8.64002 2.97129Z' fill-rule='evenodd' clip-rule='evenodd' fill='%23F47D7D'/%3E%3Cpath d='M12 9V13M12 17H12.01' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%23610000'/%3E%3C/svg%3E");
 
 $radius: (
         md: 12px,
-)
+);
+
+// Checkbox (Figma "Checkbox" component), shared by the real checkboxes and
+// the read-only ticks of the setup checklist
+@mixin gmb-checkbox {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--color-grey-200);
+  border-radius: 5px;
+  background-color: var(--color-grey-100);
+}
+
+@mixin gmb-checkbox-checked {
+  border-color: var(--color-green-200);
+  background: var(--color-green-200) url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='22' height='22' rx='5' fill='%2368DAC0'/%3E%3Cpath d='M7 12L9.91667 15L15 7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}

@@ -55,7 +55,7 @@ if (!defined('ABSPATH')) {
                             <?php if (!is_ssl() && !(defined('WP_DEBUG') && WP_DEBUG) && (!isset($_SERVER['REMOTE_ADDR']) || !in_array(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])), array('127.0.0.1', '::1'), true))): ?>
                                 <div class="gmb-notice error">
                                     <p>
-                                        <strong>⚠️ <?php esc_html_e('HTTPS Required', 'reviews-for-google-my-business'); ?></strong><br>
+                                        <strong><?php esc_html_e('HTTPS Required', 'reviews-for-google-my-business'); ?></strong><br>
                                         <?php esc_html_e('For security reasons, HTTPS is required to save API credentials. Please enable SSL/TLS on your site.', 'reviews-for-google-my-business'); ?>
                                     </p>
                                 </div>
@@ -71,7 +71,7 @@ if (!defined('ABSPATH')) {
                                 </div>
                             <?php else: ?>
                                 <div class="gmb-notice warning">
-                                    <strong><?php esc_html_e('API credentials not configured', 'reviews-for-google-my-business'); ?></strong><br>
+                                    <strong><?php esc_html_e('API credentials not configured', 'reviews-for-google-my-business'); ?></strong>
                                     <?php esc_html_e('You must first configure your Google Cloud credentials to use this feature.', 'reviews-for-google-my-business'); ?>
                                 </div>
                             <?php endif; ?>
@@ -143,7 +143,7 @@ if (!defined('ABSPATH')) {
                                                 <p class="description">
                                                     <?php esc_html_e('Default:', 'reviews-for-google-my-business'); ?>
                                                     <code><?php echo esc_html(admin_url('admin.php?page=wgmbr-settings&wgmbr_auth=1')); ?></code><br>
-                                                    ⚠️ <?php esc_html_e('This URI must match the one configured in Google Cloud', 'reviews-for-google-my-business'); ?>
+                                                    <span class="gmb-icon is-danger" aria-hidden="true"></span><?php esc_html_e('This URI must match the one configured in Google Cloud', 'reviews-for-google-my-business'); ?>
                                                 </p>
                                             </td>
                                         </tr>
@@ -322,9 +322,10 @@ if (!defined('ABSPATH')) {
                                     <code id="gmb-generated-shortcode">[wgmbr_reviews]</code>
                                     <button type="button" class="button button-primary"
                                             onclick="wgmbrCopyGeneratedShortcode(this)">
-                                        <span class="dashicons dashicons-admin-page"></span>
-                                        <?php esc_html_e('Copy', 'reviews-for-google-my-business'); ?>
+                                        <span class="gmb-btn-icon is-copy" aria-hidden="true"></span>
+                                        <span class="gmb-btn-label"><?php esc_html_e('Copy', 'reviews-for-google-my-business'); ?></span>
                                     </button>
+                                    <span class="gmb-copy-status screen-reader-text" role="status"></span>
                                 </div>
 
                                 <table class="form-table">

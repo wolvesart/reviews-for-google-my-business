@@ -209,6 +209,9 @@ window.testGMBConnection = function() {
             if (payload.checklist) {
                 replaceSetupChecklists(payload.checklist);
             }
+            if (payload.doc) {
+                replaceDocStatuses(payload.doc);
+            }
         })
         .catch(error => {
             result.textContent = wgmbrAdmin.i18n.networkError + ' ' + error.message;
@@ -219,10 +222,25 @@ window.testGMBConnection = function() {
 // SETUP CHECKLIST & AI PROMPT
 // ============================================================================
 
-// The checklist is shown in the Configuration and Documentation tabs
+// The checklist is shown in the Configuration tab
 function replaceSetupChecklists(html) {
     document.querySelectorAll('.gmb-setup-checklist').forEach(list => {
         list.outerHTML = html;
+    });
+}
+
+// Status of the Documentation steps (pill in the title + detail under it),
+// keyed by step number
+function replaceDocStatuses(statuses) {
+    Object.keys(statuses).forEach(number => {
+        const pill = document.querySelector(`[data-gmb-doc-pill="${number}"]`);
+        const detail = document.querySelector(`[data-gmb-doc-detail="${number}"]`);
+        if (pill) {
+            pill.outerHTML = statuses[number].pill;
+        }
+        if (detail) {
+            detail.outerHTML = statuses[number].detail;
+        }
     });
 }
 
@@ -243,6 +261,9 @@ document.addEventListener('click', function(e) {
             .then(data => {
                 if (data.success && data.data.html) {
                     replaceSetupChecklists(data.data.html);
+                    if (data.data.doc) {
+                        replaceDocStatuses(data.data.doc);
+                    }
                     const first = document.querySelector('.gmb-setup-recheck');
                     if (first) first.focus();
                 } else {
@@ -260,19 +281,29 @@ document.addEventListener('click', function(e) {
     const copyBtn = e.target.closest('[data-gmb-copy]');
     if (copyBtn) {
         const source = document.getElementById(copyBtn.dataset.gmbCopy);
-        const status = copyBtn.parentNode.querySelector('.gmb-copy-status');
         if (!source) return;
 
         const done = ok => {
-            if (status) {
-                status.textContent = ok ? wgmbrAdmin.i18n.copied : wgmbrAdmin.i18n.copyFailed;
+            wgmbrCopyFeedback(copyBtn, ok);
+            if (!ok) {
+                // Let the user copy by hand
+                const details = source.closest('details');
+                if (details) {
+                    details.open = true;
+                }
+                source.select();
             }
         };
 
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(source.value).then(() => done(true), () => done(false));
         } else {
-            // HTTP admin (local sites): legacy fallback
+            // HTTP admin (local sites): legacy fallback. The field must be
+            // visible to be selected (the AI prompt sits in a closed <details>)
+            const details = source.closest('details');
+            if (details) {
+                details.open = true;
+            }
             source.select();
             try {
                 done(document.execCommand('copy'));
@@ -530,12 +561,10 @@ window.wgmbrCopyShortcode = function(btn) {
             // Visual feedback in button
             const originalHTML = btn.innerHTML;
             btn.innerHTML = '<span class="dashicons dashicons-yes"></span> ' + (wgmbrAdmin.i18n?.copied || 'Copied!');
-            btn.style.color = '#46b450';
 
             // Restore button after 2 seconds
             setTimeout(() => {
                 btn.innerHTML = originalHTML;
-                btn.style.color = '';
             }, 2000);
         })
         .catch(err => {
@@ -598,22 +627,49 @@ window.wgmbrCopyGeneratedShortcode = function(btn) {
         return;
     }
 
-    // Copy to clipboard
-    navigator.clipboard.writeText(shortcode.textContent)
-        .then(() => {
-            // Visual feedback in button
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<span class="dashicons dashicons-yes"></span> ' + (wgmbrAdmin.i18n?.copied || 'Copied!');
-            btn.classList.add('is-success');
+    if (!navigator.clipboard) {
+        wgmbrCopyFeedback(btn, false);
+        return;
+    }
 
-            // Restore button after 2 seconds
-            setTimeout(() => {
-                btn.innerHTML = originalHTML;
-                btn.classList.remove('is-success');
-            }, 2000);
-        })
-        .catch(err => {
-            console.error('Failed to copy shortcode:', err);
-            alert('Failed to copy shortcode');
-        });
+    navigator.clipboard.writeText(shortcode.textContent)
+        .then(() => wgmbrCopyFeedback(btn, true))
+        .catch(() => wgmbrCopyFeedback(btn, false));
+}
+
+/**
+ * Copy button feedback (Figma "btn-copy", state "copied"): the label becomes
+ * "Copied!" with a check icon for 2 seconds, inside the button, so the layout
+ * does not move. The hidden .gmb-copy-status next to the button announces the
+ * result to screen readers (and the failure message, when copying is refused).
+ */
+function wgmbrCopyFeedback(btn, ok) {
+    const status = btn.parentNode.querySelector('.gmb-copy-status');
+    if (status) {
+        status.textContent = ok ? wgmbrAdmin.i18n.copied : wgmbrAdmin.i18n.copyFailed;
+    }
+
+    const label = btn.querySelector('.gmb-btn-label');
+    if (!ok || !label) {
+        return;
+    }
+
+    if (!btn.dataset.gmbLabel) {
+        btn.dataset.gmbLabel = label.textContent;
+        // Keep the width: a shorter label must not reflow what is around
+        btn.style.minWidth = btn.offsetWidth + 'px';
+    }
+    label.textContent = wgmbrAdmin.i18n.copied;
+    btn.classList.add('is-copied');
+
+    clearTimeout(btn.gmbCopyTimer);
+    btn.gmbCopyTimer = setTimeout(() => {
+        label.textContent = btn.dataset.gmbLabel;
+        delete btn.dataset.gmbLabel;
+        btn.style.minWidth = '';
+        btn.classList.remove('is-copied');
+        if (status) {
+            status.textContent = '';
+        }
+    }, 2000);
 }

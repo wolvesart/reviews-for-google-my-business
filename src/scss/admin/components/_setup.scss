@@ -16,31 +16,21 @@
       border: 0;
       border-radius: 999px;
       overflow: hidden;
-      background-color: #E5E7EB;
+      background-color: var(--color-grey-100);
 
       &::-webkit-progress-bar {
-        background-color: #E5E7EB;
+        background-color: var(--color-grey-100);
       }
 
       &::-webkit-progress-value {
-        background-color: #3772FF;
+        background-color: var(--color-green-200);
         border-radius: 999px;
       }
 
       &::-moz-progress-bar {
-        background-color: #3772FF;
+        background-color: var(--color-green-200);
         border-radius: 999px;
       }
-    }
-  }
-
-  &.is-complete progress {
-    &::-webkit-progress-value {
-      background-color: #00A32A;
-    }
-
-    &::-moz-progress-bar {
-      background-color: #00A32A;
     }
   }
 }
@@ -64,34 +54,53 @@
     border-top: 0;
   }
 
-  > .dashicons {
-    flex: none;
-    margin-top: 1px;
+  > .gmb-setup-check {
+    margin-top: 2px;
   }
+
+  &.is-done .gmb-setup-step-label {
+    opacity: 0.75;
+  }
+
+  &.is-error .gmb-setup-step-label {
+    font-weight: 600;
+  }
+}
+
+// Read-only status box (setup checklist and Documentation badges): same look
+// as the plugin's checkboxes, a bit smaller
+.gmb-setup-check {
+  @include gmb-checkbox;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  border-radius: 4px;
 
   &.is-done {
-    > .dashicons {
-      color: #00A32A;
-    }
-
-    .gmb-setup-step-label {
-      opacity: 0.75;
-    }
+    @include gmb-checkbox-checked;
   }
 
-  &.is-todo > .dashicons {
-    opacity: 0.55;
-  }
-
+  // Figma "Danger" icon (no box)
   &.is-error {
-    > .dashicons {
-      color: #D63638;
-    }
-
-    .gmb-setup-step-label {
-      font-weight: 600;
-    }
+    border: 0;
+    border-radius: 0;
+    background: $gmb-icon-danger no-repeat center / contain;
   }
+}
+
+// "Guide: step N | Action" on one line (Figma "links-wrapper")
+.gmb-setup-step-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gmb-setup-step-links-sep {
+  width: 1px;
+  height: 14.5px;
+  background-color: currentColor;
 }
 
 .gmb-setup-step-body {
@@ -127,13 +136,220 @@
   margin: 12px 0 0;
 }
 
+.gmb-setup-step-guide {
+  opacity: 0.85;
+}
+
+// Pill (Figma "Assets" > Pill): Need action, To do, Done.
+// "Waiting for Google" has no design: it takes the Warning colors.
+.gmb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--color-grey-800);
+  background-color: var(--color-grey-50);
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: $gmb-icon-todo no-repeat center / contain;
+  }
+
+  &.is-done {
+    color: var(--color-green-800);
+    background-color: var(--color-info-50);
+
+    &::before {
+      background-image: $gmb-icon-info;
+    }
+  }
+
+  &.is-pending {
+    color: var(--color-warning-900);
+    background-color: var(--color-warning-50);
+
+    &::before {
+      background-image: $gmb-icon-warning;
+    }
+  }
+
+  &.is-error {
+    color: var(--color-danger-700);
+    background-color: var(--color-danger-50);
+
+    &::before {
+      background-image: $gmb-icon-danger;
+    }
+  }
+}
+
+// Documentation step title: "5. Once approved: enable the APIs (To do)"
+.gmb-doc-step-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+// What is missing and where to do it, under the title
+.gmb-doc-status-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  color: var(--color-grey-800);
+}
+
+.gmb-doc-status-link .dashicons {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  vertical-align: text-bottom;
+  text-decoration: none;
+}
+
 // AI prompt and copyable fields
+// AI assistant card (Figma "C3: bordure dégradée + halo"): gradient border
+// that slowly turns around the card, green halo
+@property --gmb-halo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes gmb-halo-turn {
+  to {
+    --gmb-halo-angle: 360deg;
+  }
+}
+
+.card.gmb-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(#FFF, #FFF) padding-box,
+    conic-gradient(
+      from var(--gmb-halo-angle),
+      var(--color-green-200) 0deg,
+      var(--color-green-200) 50deg,
+      #8EA8F7 100deg,
+      var(--color-green-200) 150deg,
+      var(--color-green-200) 230deg,
+      #8EA8F7 280deg,
+      var(--color-green-200) 330deg
+    ) border-box;
+  box-shadow: 0 6px 24px -4px rgba(104, 218, 192, 0.35);
+  animation: gmb-halo-turn 12s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+.gmb-ai-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+}
+
+.gmb-ai-card-intro {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  p {
+    color: var(--color-grey-800);
+  }
+}
+
+.gmb-ai-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+// Inline warning (icon + small text), lighter than a notice
+.gmb-wrap .gmb-inline-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-grey-800);
+
+  .gmb-icon {
+    flex: none;
+    margin: 1px 0 0;
+  }
+}
+
+.gmb-ai-card-preview {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-grey-100);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--color-green-800);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // Chevron, turned down when open
+    &::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      background: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5.25 10.5L8.75 7L5.25 3.5' stroke-width='1.16667' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E") no-repeat center / contain;
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &[open] summary::before {
+    transform: rotate(90deg);
+  }
+
+  .gmb-ai-prompt {
+    margin-top: 12px;
+  }
+}
+
 .gmb-ai-prompt {
   width: 100%;
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
-  background-color: #F6F7F7;
+  background-color: var(--color-grey-50);
 }
 
 .gmb-copy-field {
@@ -148,7 +364,7 @@
 }
 
 .gmb-copy-status {
-  color: #00A32A;
+  color: var(--color-green-800);
   font-weight: 600;
 }
 
@@ -157,14 +373,8 @@
   padding-left: 20px;
 }
 
-// Neutral informative notice (no icon)
-.gmb-notice.info {
-  background-color: #F0F0F1;
-  padding-left: 16px !important;
-}
-
 .gmb-debug-response {
-  background: #F0F0F1;
+  background: var(--color-grey-50);
   padding: 10px;
   overflow: auto;
   margin-top: 10px;
@@ -176,14 +386,6 @@
 .gmb-setup-card > p a {
   color: inherit;
   text-decoration: underline;
-}
-
-.card.info .gmb-setup-checklist .gmb-setup-step.is-done > .dashicons {
-  color: #4ADE80;
-}
-
-.card.info .gmb-setup-checklist .gmb-setup-step.is-error > .dashicons {
-  color: #FF8A8A;
 }
 
 .button-wrapper .gmb-copy-status {

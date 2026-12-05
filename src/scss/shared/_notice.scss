@@ -1,0 +1,112 @@
+// Notice (Figma "Assets" > Notice): Info, Warning, Danger
+// Shared by the admin and the front end (frontend.css is also loaded in the
+// admin for the customization preview: one single definition avoids any clash).
+// SCSS values, not CSS variables: the front end does not define --color-*.
+//   .gmb-notice.success, .gmb-notice.info -> Info
+//   .gmb-notice.warning                   -> Warning
+//   .gmb-notice.error                     -> Danger
+// An optional <strong> first line is the title.
+.gmb-notice {
+  padding: 12px 16px 12px calc(16px + 18px + 12px) !important;
+  // WordPress styles its own .error/.updated boxes (left border, shadow)
+  border: none !important;
+  box-shadow: none;
+  border-radius: 12px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  margin-top: 12px !important;
+  color: map-get($colors, grey-800);
+  line-height: 1.5;
+  background-color: map-get($colors, info-50);
+
+  p {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  // Status icon
+  &::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin-left: -30px;
+    margin-top: 2px;
+    mask: none;
+    background: $gmb-icon-info no-repeat center / contain;
+  }
+
+  &.warning {
+    background-color: map-get($colors, warning-50);
+
+    &::before {
+      background-image: $gmb-icon-warning;
+    }
+  }
+
+  &.error {
+    background-color: map-get($colors, danger-50);
+
+    // The danger triangle is drawn a bit bigger, like in the design
+    &::before {
+      width: 20px;
+      height: 20px;
+      margin-left: -31px;
+      margin-top: 1px;
+      background-image: $gmb-icon-danger;
+    }
+
+    strong {
+      color: map-get($colors, danger-700);
+    }
+  }
+
+  // Small variant: validation and status messages under a field
+  // (e.g. the last synchronization), as wide as its text
+  &.is-small {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 12px 6px calc(12px + 16px + 8px) !important;
+    margin-top: 8px !important;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    font-size: 13px;
+
+    &::before,
+    &.error::before {
+      width: 16px;
+      height: 16px;
+      margin-left: -24px;
+      margin-top: 2px;
+    }
+  }
+}
+
+// Status icon inline in a text (e.g. a warning under a field)
+.gmb-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+  background: $gmb-icon-info no-repeat center / contain;
+
+  &.is-todo {
+    background-image: $gmb-icon-todo;
+  }
+
+  &.is-warning {
+    background-image: $gmb-icon-warning;
+  }
+
+  &.is-danger {
+    background-image: $gmb-icon-danger;
+  }
+}

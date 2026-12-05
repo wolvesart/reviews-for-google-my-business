@@ -17,6 +17,20 @@ $wgmbr_doc_link = function ($url, $label) {
         . '<span class="screen-reader-text"> ' . esc_html__('(opens in a new tab)', 'reviews-for-google-my-business') . '</span></a>';
 };
 $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
+
+/**
+ * Step title with its status pill, then what is missing (where the user is in
+ * the setup)
+ */
+$wgmbr_doc_status = wgmbr_get_doc_steps_status();
+$wgmbr_doc_title = function ($number, $title) use ($wgmbr_doc_status) {
+    echo '<h3 class="gmb-doc-step-title"><span>' . esc_html($title) . '</span> ';
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every value is escaped in wgmbr_get_doc_step_pill_html()
+    echo wgmbr_get_doc_step_pill_html($number, $wgmbr_doc_status[$number]);
+    echo '</h3>';
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every value is escaped in wgmbr_get_doc_step_detail_html()
+    echo wgmbr_get_doc_step_detail_html($number, $wgmbr_doc_status[$number]);
+};
 ?>
 <div class="title">
     <h2><?php esc_html_e('Google API Configuration Guide', 'reviews-for-google-my-business'); ?></h2>
@@ -25,33 +39,32 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
 <div class="card-list">
 
-    <!-- Progress -->
-    <div class="card">
-        <h3><?php esc_html_e('Where are you?', 'reviews-for-google-my-business'); ?></h3>
-        <?php
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every value is escaped in wgmbr_get_setup_checklist_html()
-        echo wgmbr_get_setup_checklist_html();
-        ?>
-    </div>
-
     <!-- AI assistant -->
-    <div class="card" id="wgmbr-doc-ai">
-        <h3><?php esc_html_e('Let an AI assistant guide you', 'reviews-for-google-my-business'); ?></h3>
-        <p><?php esc_html_e('If you use an AI assistant that can act in your browser (through a browser extension), copy this prompt and give it to the assistant. It is already filled in with your website address and redirect URI. The assistant does the clicks in Google Cloud with you; you sign in yourself and approve each form before it is sent.', 'reviews-for-google-my-business'); ?></p>
+    <div class="card gmb-ai-card" id="wgmbr-doc-ai">
+        <div class="gmb-ai-card-header">
+            <div class="gmb-ai-card-intro">
+                <h3><?php esc_html_e('Let an AI assistant guide you', 'reviews-for-google-my-business'); ?></h3>
+                <p><?php esc_html_e('Copy this prompt into an AI assistant that can act in your browser. It is pre-filled with your website address and redirect URI.', 'reviews-for-google-my-business'); ?></p>
+            </div>
+            <p class="gmb-ai-card-actions">
+                <button type="button" class="button button-primary" data-gmb-copy="wgmbr-ai-prompt">
+                    <span class="gmb-btn-icon is-copy" aria-hidden="true"></span>
+                    <span class="gmb-btn-label"><?php esc_html_e('Copy the prompt', 'reviews-for-google-my-business'); ?></span>
+                </button>
+                <span class="gmb-copy-status screen-reader-text" role="status"></span>
+            </p>
+        </div>
 
-        <label for="wgmbr-ai-prompt" class="screen-reader-text"><?php esc_html_e('Prompt for an AI assistant', 'reviews-for-google-my-business'); ?></label>
-        <textarea id="wgmbr-ai-prompt" class="gmb-ai-prompt large-text code" rows="14" readonly><?php echo esc_textarea(wgmbr_get_ai_setup_prompt()); ?></textarea>
-
-        <p class="button-wrapper">
-            <button type="button" class="button button-primary" data-gmb-copy="wgmbr-ai-prompt">
-                <?php esc_html_e('Copy the prompt', 'reviews-for-google-my-business'); ?>
-            </button>
-            <span class="gmb-copy-status" role="status"></span>
+        <p class="gmb-inline-notice">
+            <span class="gmb-icon is-warning" aria-hidden="true"></span>
+            <span><?php esc_html_e('Stay in front of the screen: the assistant acts with your Google account. It never needs your password, and the Client Secret should never be pasted in the conversation.', 'reviews-for-google-my-business'); ?></span>
         </p>
 
-        <div class="gmb-notice warning">
-            <p><?php esc_html_e('Stay in front of the screen while the assistant works: it acts with your Google account. It never needs your password, and the Client Secret should never be pasted in the conversation.', 'reviews-for-google-my-business'); ?></p>
-        </div>
+        <details class="gmb-ai-card-preview">
+            <summary><?php esc_html_e('Preview the prompt', 'reviews-for-google-my-business'); ?></summary>
+            <label for="wgmbr-ai-prompt" class="screen-reader-text"><?php esc_html_e('Prompt for an AI assistant', 'reviews-for-google-my-business'); ?></label>
+            <textarea id="wgmbr-ai-prompt" class="gmb-ai-prompt large-text code" rows="14" readonly><?php echo esc_textarea(wgmbr_get_ai_setup_prompt()); ?></textarea>
+        </details>
     </div>
 
     <!-- Prerequisites -->
@@ -77,7 +90,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 1 -->
     <div class="card" id="wgmbr-doc-step-1">
-        <h3><?php esc_html_e('1. Create a Google Cloud project', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(1, __('1. Create a Google Cloud project', 'reviews-for-google-my-business')); ?>
         <ol>
             <li>
                 <?php
@@ -110,7 +123,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 2 -->
     <div class="card" id="wgmbr-doc-step-2">
-        <h3><?php esc_html_e('2. Request access to the Business Profile API (do it now)', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(2, __('2. Request access to the Business Profile API (do it now)', 'reviews-for-google-my-business')); ?>
         <p><?php esc_html_e('The Business Profile APIs are restricted: without Google\'s approval, every request is refused, even with a correct configuration. Approval is granted per Google Cloud project.', 'reviews-for-google-my-business'); ?></p>
         <ol>
             <li>
@@ -133,7 +146,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 3 -->
     <div class="card" id="wgmbr-doc-step-3">
-        <h3><?php esc_html_e('3. Configure the consent screen and publish the app', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(3, __('3. Configure the consent screen and publish the app', 'reviews-for-google-my-business')); ?>
         <p><?php esc_html_e('This is the screen Google shows when you connect the plugin to your account.', 'reviews-for-google-my-business'); ?></p>
         <ol>
             <li>
@@ -175,7 +188,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 4 -->
     <div class="card" id="wgmbr-doc-step-4">
-        <h3><?php esc_html_e('4. Create the OAuth client and save the credentials', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(4, __('4. Create the OAuth client and save the credentials', 'reviews-for-google-my-business')); ?>
         <ol>
             <li>
                 <?php
@@ -205,8 +218,8 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
                                 <p class="gmb-copy-field">
                                     <label for="wgmbr-doc-redirect-uri" class="screen-reader-text"><?php esc_html_e('Authorized redirect URIs', 'reviews-for-google-my-business'); ?></label>
                                     <input type="text" id="wgmbr-doc-redirect-uri" class="large-text code" value="<?php echo esc_attr($wgmbr_redirect_uri); ?>" readonly>
-                                    <button type="button" class="button" data-gmb-copy="wgmbr-doc-redirect-uri"><?php esc_html_e('Copy', 'reviews-for-google-my-business'); ?></button>
-                                    <span class="gmb-copy-status" role="status"></span>
+                                    <button type="button" class="button button-primary" data-gmb-copy="wgmbr-doc-redirect-uri"><span class="gmb-btn-icon is-copy" aria-hidden="true"></span><span class="gmb-btn-label"><?php esc_html_e('Copy', 'reviews-for-google-my-business'); ?></span></button>
+                                    <span class="gmb-copy-status screen-reader-text" role="status"></span>
                                 </p>
                             </td>
                         </tr>
@@ -232,7 +245,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 5 -->
     <div class="card" id="wgmbr-doc-step-5">
-        <h3><?php esc_html_e('5. Once approved: enable the APIs', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(5, __('5. Once approved: enable the APIs', 'reviews-for-google-my-business')); ?>
         <p><?php esc_html_e('When Google has approved your request, open each API below (with your project selected) and click "Enable":', 'reviews-for-google-my-business'); ?></p>
         <ul class="gmb-check-list">
             <?php foreach (wgmbr_get_required_apis() as $wgmbr_service => $wgmbr_api_url): ?>
@@ -244,7 +257,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
     <!-- STEP 6 -->
     <div class="card" id="wgmbr-doc-step-6">
-        <h3><?php esc_html_e('6. Connect and import your reviews', 'reviews-for-google-my-business'); ?></h3>
+        <?php $wgmbr_doc_title(6, __('6. Connect and import your reviews', 'reviews-for-google-my-business')); ?>
         <ol>
             <li><?php echo wp_kses_post(__('In the Configuration tab, click <strong>"Connect with Google"</strong> and choose the account that manages your profile.', 'reviews-for-google-my-business')); ?></li>
             <li><?php esc_html_e('Select your business location.', 'reviews-for-google-my-business'); ?></li>
@@ -252,7 +265,15 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
             <li><?php esc_html_e('Keep the automatic synchronization enabled (once a day by default) and add the [wgmbr_reviews] shortcode to a page.', 'reviews-for-google-my-business'); ?></li>
         </ol>
         <div class="gmb-notice success">
-            <p><?php esc_html_e('If a step fails, the checklist at the top of this page tells you exactly what is missing.', 'reviews-for-google-my-business'); ?></p>
+            <p>
+                <?php
+                printf(
+                    /* translators: %s: link to the setup checklist of the Configuration tab */
+                    esc_html__('If a step fails, the status next to each step title and the %s tell you exactly what is missing.', 'reviews-for-google-my-business'),
+                    '<a href="#wgmbr-setup-card">' . esc_html__('setup checklist of the Configuration tab', 'reviews-for-google-my-business') . '</a>'
+                );
+                ?>
+            </p>
         </div>
     </div>
 
@@ -274,7 +295,7 @@ $wgmbr_redirect_uri = wgmbr_get_redirect_uri();
 
         <details class="accordion-details">
             <summary><?php esc_html_e('Error 403 "API has not been used in project … or it is disabled"', 'reviews-for-google-my-business'); ?></summary>
-            <p><?php esc_html_e('One of the three APIs is not enabled (step 5). The checklist links directly to the missing one.', 'reviews-for-google-my-business'); ?></p>
+            <p><?php esc_html_e('One of the three APIs is not enabled (step 5). The status of step 5 links directly to the missing one.', 'reviews-for-google-my-business'); ?></p>
         </details>
 
         <details class="accordion-details">

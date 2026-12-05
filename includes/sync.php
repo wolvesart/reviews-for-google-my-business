@@ -292,6 +292,7 @@ add_action(WGMBR_CRON_PHOTOS_HOOK, 'wgmbr_cron_photos_callback');
  */
 function wgmbr_get_sync_status_html() {
     $last = get_option('wgmbr_last_sync');
+    $status = ''; // Last result, as a small notice (a block: shown above the lines)
     $lines = array();
 
     if (is_array($last) && !empty($last['time'])) {
@@ -301,7 +302,7 @@ function wgmbr_get_sync_status_html() {
             : esc_html__('manual', 'reviews-for-google-my-business');
 
         if (!empty($last['error'])) {
-            $lines[] = '<span class="gmb-sync-status is-error">' . sprintf(
+            $status = '<span class="gmb-notice is-small error gmb-sync-status is-error">' . sprintf(
                 /* translators: 1: time ago (e.g. "2 hours"), 2: "automatic" or "manual", 3: error message */
                 esc_html__('Last synchronization %1$s ago (%2$s) failed: %3$s', 'reviews-for-google-my-business'),
                 esc_html($ago),
@@ -310,7 +311,7 @@ function wgmbr_get_sync_status_html() {
             ) . '</span>';
         } else {
             $stats = wp_parse_args(is_array($last['stats']) ? $last['stats'] : array(), array('created' => 0, 'updated' => 0, 'deleted' => 0));
-            $lines[] = '<span class="gmb-sync-status is-success">' . sprintf(
+            $status = '<span class="gmb-notice is-small success gmb-sync-status is-success">' . sprintf(
                 /* translators: 1: time ago (e.g. "2 hours"), 2: "automatic" or "manual", 3: new reviews, 4: updated reviews, 5: removed reviews */
                 esc_html__('Last synchronization %1$s ago (%2$s): %3$d new, %4$d updated, %5$d removed', 'reviews-for-google-my-business'),
                 esc_html($ago),
@@ -335,7 +336,7 @@ function wgmbr_get_sync_status_html() {
         $lines[] = esc_html__('Automatic synchronization is disabled.', 'reviews-for-google-my-business');
     }
 
-    return implode('<br>', $lines);
+    return $status . implode('<br>', $lines);
 }
 
 /**

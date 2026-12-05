@@ -254,7 +254,8 @@ function wgmbr_check_api_access() {
 /**
  * Setup steps with their current status
  *
- * @return array[] Each step: id, label, status (done|todo|error), hint, link_url, link_label
+ * @return array[] Each step: id, label, status (done|todo|error), hint, link_url, link_label,
+ *                 guide_step (number of the Documentation step that explains it)
  */
 function wgmbr_get_setup_steps() {
     $has_credentials = wgmbr_get_client_id() !== '' && wgmbr_has_client_secret();
@@ -275,6 +276,7 @@ function wgmbr_get_setup_steps() {
         'hint' => __('Follow steps 1 to 4 of the Documentation, then paste the Client ID and Client Secret in the plugin.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-card-credentials',
         'link_label' => __('Enter the credentials', 'reviews-for-google-my-business'),
+        'guide_step' => 1,
     );
 
     $steps[] = array(
@@ -286,6 +288,8 @@ function wgmbr_get_setup_steps() {
             : __('Click "Connect with Google" and choose the Google account that owns or manages your Business Profile.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-card-oauth',
         'link_label' => __('Connect', 'reviews-for-google-my-business'),
+        // A connection that keeps expiring comes from the consent screen (step 3)
+        'guide_step' => ($has_token && $token_broken) ? 3 : 6,
     );
 
     // Approval and enabled APIs can only be checked by calling Google
@@ -311,6 +315,7 @@ function wgmbr_get_setup_steps() {
         'hint' => $approved[1],
         'link_url' => WGMBR_ACCESS_FORM_URL,
         'link_label' => __('Access request form', 'reviews-for-google-my-business'),
+        'guide_step' => 2,
     );
 
     $steps[] = array(
@@ -320,6 +325,7 @@ function wgmbr_get_setup_steps() {
         'hint' => $apis[1],
         'link_url' => ($health_code === 'api_disabled' && !empty($health['action_url'])) ? $health['action_url'] : '#wgmbr-doc-step-5',
         'link_label' => __('Enable the API', 'reviews-for-google-my-business'),
+        'guide_step' => 5,
     );
 
     $steps[] = array(
@@ -329,6 +335,7 @@ function wgmbr_get_setup_steps() {
         'hint' => __('Choose the Business Profile whose reviews you want to display.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-card-location',
         'link_label' => __('Select the location', 'reviews-for-google-my-business'),
+        'guide_step' => 6,
     );
 
     $sync_failed = !empty($last_sync) && !empty($last_sync['error']);
@@ -342,6 +349,7 @@ function wgmbr_get_setup_steps() {
             : __('Click "Test reviews retrieval" to import your reviews.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-card-test',
         'link_label' => __('Import the reviews', 'reviews-for-google-my-business'),
+        'guide_step' => 6,
     );
 
     $steps[] = array(
@@ -351,6 +359,7 @@ function wgmbr_get_setup_steps() {
         'hint' => __('New reviews then appear on your site without any action.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-auto-sync',
         'link_label' => __('Choose a frequency', 'reviews-for-google-my-business'),
+        'guide_step' => 6,
     );
 
     return $steps;
@@ -368,11 +377,7 @@ function wgmbr_get_setup_checklist_html() {
     }));
     $total = count($steps);
 
-    $icons = array(
-        'done' => 'dashicons-yes-alt',
-        'todo' => 'dashicons-marker',
-        'error' => 'dashicons-warning',
-    );
+    // Each step is drawn as a box (.gmb-setup-check): empty, checked or warning
     $status_labels = array(
         'done' => __('Done', 'reviews-for-google-my-business'),
         'todo' => __('To do', 'reviews-for-google-my-business'),
@@ -401,9 +406,10 @@ function wgmbr_get_setup_checklist_html() {
         <ol class="gmb-setup-steps">
             <?php foreach ($steps as $step):
                 $is_external = strpos($step['link_url'], 'http') === 0;
+                $guide_url = '#wgmbr-doc-step-' . (int) $step['guide_step'];
                 ?>
                 <li class="gmb-setup-step is-<?php echo esc_attr($step['status']); ?>">
-                    <span class="dashicons <?php echo esc_attr($icons[$step['status']]); ?>" aria-hidden="true"></span>
+                    <span class="gmb-setup-check is-<?php echo esc_attr($step['status']); ?>" aria-hidden="true"></span>
                     <div class="gmb-setup-step-body">
                         <span class="gmb-setup-step-label">
                             <?php echo esc_html($step['label']); ?>
@@ -413,9 +419,23 @@ function wgmbr_get_setup_checklist_html() {
                             <?php if ($step['hint'] !== ''): ?>
                                 <span class="gmb-setup-step-hint"><?php echo esc_html($step['hint']); ?></span>
                             <?php endif; ?>
-                            <a class="gmb-setup-step-link" href="<?php echo esc_url($step['link_url']); ?>"<?php echo $is_external ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
-                                <?php echo esc_html($step['link_label']); ?><?php if ($is_external): ?><span class="dashicons dashicons-external" aria-hidden="true"></span><span class="screen-reader-text"><?php esc_html_e('(opens in a new tab)', 'reviews-for-google-my-business'); ?></span><?php endif; ?>
-                            </a>
+                            <span class="gmb-setup-step-links">
+                                <?php if ($step['link_url'] !== $guide_url): ?>
+                                    <a class="gmb-setup-step-link gmb-setup-step-guide" href="<?php echo esc_url($guide_url); ?>">
+                                        <?php
+                                        printf(
+                                            /* translators: %d: step number in the Documentation tab */
+                                            esc_html__('Guide: step %d', 'reviews-for-google-my-business'),
+                                            (int) $step['guide_step']
+                                        );
+                                        ?>
+                                    </a>
+                                    <span class="gmb-setup-step-links-sep" aria-hidden="true"></span>
+                                <?php endif; ?>
+                                <a class="gmb-setup-step-link" href="<?php echo esc_url($step['link_url']); ?>"<?php echo $is_external ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+                                    <?php echo esc_html($step['link_label']); ?><?php if ($is_external): ?><span class="dashicons dashicons-external" aria-hidden="true"></span><span class="screen-reader-text"><?php esc_html_e('(opens in a new tab)', 'reviews-for-google-my-business'); ?></span><?php endif; ?>
+                                </a>
+                            </span>
                         <?php endif; ?>
                     </div>
                 </li>
@@ -445,6 +465,187 @@ function wgmbr_get_setup_checklist_html() {
     return ob_get_clean();
 }
 
+// ============================================================================
+// DOCUMENTATION STEP STATUS
+// ============================================================================
+
+/**
+ * Status of each step of the Documentation guide, derived from the checklist
+ *
+ * Some Google-side actions cannot be seen by the plugin (project created,
+ * access request sent, app published): they are deduced from what follows
+ * them, so a step can stay "to do" while it is actually done.
+ *
+ * @param array[]|null $steps Result of wgmbr_get_setup_steps(), computed when null
+ * @return array[] Keyed by guide step number (1 to 6). Each: status
+ *                 (done|todo|pending|error), hint, link_url, link_label
+ */
+function wgmbr_get_doc_steps_status($steps = null) {
+    if ($steps === null) {
+        $steps = wgmbr_get_setup_steps();
+    }
+
+    $by_id = array();
+    foreach ($steps as $step) {
+        $by_id[$step['id']] = $step;
+    }
+
+    $status = function ($state, $hint = '', $link_url = '', $link_label = '') {
+        return array(
+            'status' => $state,
+            'hint' => $hint,
+            'link_url' => $link_url,
+            'link_label' => $link_label,
+        );
+    };
+
+    $credentials = $by_id['credentials'];
+    $connected = $by_id['connected'];
+    $approved = $by_id['approved'];
+    $apis = $by_id['apis'];
+    $config_card = '#wgmbr-setup-card';
+
+    $doc = array();
+
+    // 1. Cloud project: it exists once an OAuth client was created in it
+    $doc[1] = $status($credentials['status'] === 'done' ? 'done' : 'todo');
+
+    // 2. Access request: only Google's answer is visible
+    if ($approved['status'] === 'done') {
+        $doc[2] = $status('done');
+    } elseif ($approved['status'] === 'error') {
+        $doc[2] = $status(
+            'pending',
+            __('Google has not approved this Google Cloud project yet.', 'reviews-for-google-my-business'),
+            $config_card,
+            __('Check again from the Configuration tab', 'reviews-for-google-my-business')
+        );
+    } else {
+        $doc[2] = $status('todo');
+    }
+
+    // 3. Consent screen: a working connection proves it is configured
+    if ($connected['status'] === 'error') {
+        $doc[3] = $status('error', $connected['hint'], $connected['link_url'], __('Re-authenticate', 'reviews-for-google-my-business'));
+    } else {
+        $doc[3] = $status($connected['status']);
+    }
+
+    // 4. OAuth client and credentials saved in the plugin
+    $doc[4] = $credentials['status'] === 'done'
+        ? $status('done')
+        : $status('todo', '', $credentials['link_url'], $credentials['link_label']);
+
+    // 5. APIs enabled (known once Google answered a call)
+    if ($apis['status'] === 'error') {
+        $doc[5] = $status('error', $apis['hint'], $apis['link_url'], $apis['link_label']);
+    } else {
+        $doc[5] = $status($apis['status']);
+    }
+
+    // 6. Connect and import: four checklist steps
+    $last_steps = array($connected, $by_id['location'], $by_id['imported'], $by_id['auto_sync']);
+    $done = 0;
+    $next = null;
+    $has_error = false;
+    foreach ($last_steps as $step) {
+        if ($step['status'] === 'done') {
+            $done++;
+        } elseif ($step['status'] === 'error' && !$has_error) {
+            // The link goes to the failing action first
+            $has_error = true;
+            $next = $step;
+        } elseif ($next === null) {
+            $next = $step;
+        }
+    }
+
+    if ($next === null) {
+        $doc[6] = $status('done');
+    } else {
+        $doc[6] = $status(
+            $has_error ? 'error' : 'todo',
+            sprintf(
+                /* translators: 1: completed actions, 2: total actions */
+                __('%1$d of %2$d done.', 'reviews-for-google-my-business'),
+                $done,
+                count($last_steps)
+            ),
+            $next['link_url'],
+            $next['link_label']
+        );
+    }
+
+    return $doc;
+}
+
+/**
+ * Status pill of one Documentation step, shown in the step title
+ * (also returned by AJAX)
+ *
+ * @param int $number Guide step number
+ * @param array $status One entry of wgmbr_get_doc_steps_status()
+ * @return string HTML, every value escaped
+ */
+function wgmbr_get_doc_step_pill_html($number, $status) {
+    $labels = array(
+        'done' => __('Done', 'reviews-for-google-my-business'),
+        'todo' => __('To do', 'reviews-for-google-my-business'),
+        'pending' => __('Waiting for Google', 'reviews-for-google-my-business'),
+        'error' => __('Action needed', 'reviews-for-google-my-business'),
+    );
+    $state = isset($labels[$status['status']]) ? $status['status'] : 'todo';
+
+    return '<span class="gmb-pill is-' . esc_attr($state) . '" data-gmb-doc-pill="' . (int) $number . '">'
+        . esc_html($labels[$state]) . '</span>';
+}
+
+/**
+ * What is missing for one Documentation step and where to do it, under its
+ * title (also returned by AJAX). Rendered hidden when there is nothing to
+ * say, so that AJAX can fill it later.
+ *
+ * @param int $number Guide step number
+ * @param array $status One entry of wgmbr_get_doc_steps_status()
+ * @return string HTML, every value escaped
+ */
+function wgmbr_get_doc_step_detail_html($number, $status) {
+    $is_external = strpos($status['link_url'], 'http') === 0;
+    $is_empty = $status['hint'] === '' && $status['link_url'] === '';
+
+    ob_start();
+    ?>
+    <p class="gmb-doc-status-detail" data-gmb-doc-detail="<?php echo (int) $number; ?>"<?php echo $is_empty ? ' hidden' : ''; ?>>
+        <?php if ($status['hint'] !== ''): ?>
+            <span class="gmb-doc-status-hint"><?php echo esc_html($status['hint']); ?></span>
+        <?php endif; ?>
+        <?php if ($status['link_url'] !== ''): ?>
+            <a class="gmb-doc-status-link" href="<?php echo esc_url($status['link_url']); ?>"<?php echo $is_external ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+                <?php echo esc_html($status['link_label']); ?><?php if ($is_external): ?><span class="dashicons dashicons-external" aria-hidden="true"></span><span class="screen-reader-text"><?php esc_html_e('(opens in a new tab)', 'reviews-for-google-my-business'); ?></span><?php else: ?> <span aria-hidden="true">→</span><?php endif; ?>
+            </a>
+        <?php endif; ?>
+    </p>
+    <?php
+    return ob_get_clean();
+}
+
+/**
+ * Every Documentation step status, keyed by step number (for AJAX refresh)
+ *
+ * @return array[] Each: pill, detail (HTML)
+ */
+function wgmbr_get_doc_steps_status_html() {
+    $html = array();
+    foreach (wgmbr_get_doc_steps_status() as $number => $status) {
+        $html[$number] = array(
+            'pill' => wgmbr_get_doc_step_pill_html($number, $status),
+            'detail' => wgmbr_get_doc_step_detail_html($number, $status),
+        );
+    }
+
+    return $html;
+}
+
 /**
  * AJAX: call Google now, then return the refreshed checklist
  */
@@ -460,7 +661,10 @@ function wgmbr_check_setup_ajax() {
         wgmbr_check_api_access();
     }
 
-    wp_send_json_success(array('html' => wgmbr_get_setup_checklist_html()));
+    wp_send_json_success(array(
+        'html' => wgmbr_get_setup_checklist_html(),
+        'doc' => wgmbr_get_doc_steps_status_html(),
+    ));
 }
 add_action('wp_ajax_wgmbr_check_setup', 'wgmbr_check_setup_ajax');
 

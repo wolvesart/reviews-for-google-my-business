@@ -343,12 +343,14 @@ function wgmbr_test_connection_ajax()
 
         // Refreshed checklist: the error usually tells which setup step is missing
         $error_data['checklist'] = wgmbr_get_setup_checklist_html();
+        $error_data['doc'] = wgmbr_get_doc_steps_status_html();
 
         wp_send_json_error($error_data);
     } else {
         wp_send_json_success(array(
             'count' => $data['reviews_count'],
             'checklist' => wgmbr_get_setup_checklist_html(),
+            'doc' => wgmbr_get_doc_steps_status_html(),
         ));
     }
 }
