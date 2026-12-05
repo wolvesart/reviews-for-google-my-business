@@ -31,11 +31,13 @@ $wgmbr_parsed_item = isset($wgmbr_parsed_item) ? $wgmbr_parsed_item : null;
     </div>
 
     <?php if ($wgmbr_parsed_item->comment): ?>
-        <div class="gmb-review-content"
-             <?php if (!$wgmbr_is_modal): ?>data-review-index="<?php echo absint($wgmbr_review_index); ?>"<?php endif; ?>>
+        <div class="gmb-review-content">
             <p><?php echo esc_html($wgmbr_parsed_item->comment); ?></p>
             <?php if (!$wgmbr_is_modal): ?>
-                <button type="button" class="gmb-read-more-btn" aria-haspopup="dialog" data-review-index="<?php echo absint($wgmbr_review_index); ?>">
+                <button type="button" class="gmb-read-more-btn" aria-haspopup="dialog" data-modal-label="<?php
+                    /* translators: %s: Reviewer name */
+                    echo esc_attr(sprintf(__('Review by %s', 'reviews-for-google-my-business'), $wgmbr_parsed_item->name));
+                ?>">
                     <?php esc_html_e('Read more', 'reviews-for-google-my-business'); ?><span class="gmb-sr-only">: <?php
                         /* translators: %s: Reviewer name */
                         echo esc_html(sprintf(__('Review by %s', 'reviews-for-google-my-business'), $wgmbr_parsed_item->name));
@@ -51,7 +53,10 @@ $wgmbr_parsed_item = isset($wgmbr_parsed_item) ? $wgmbr_parsed_item : null;
             <img src="<?php echo esc_url($wgmbr_parsed_item->photo); ?>"
                  alt=""
                  class="gmb-review-avatar"
-                 loading="lazy">
+                 width="54"
+                 height="54"
+                 loading="lazy"
+                 decoding="async">
         <?php else: ?>
             <div class="gmb-review-avatar-placeholder" aria-hidden="true">
                 <?php echo esc_html(wgmbr_get_initial($wgmbr_parsed_item->name)); ?>

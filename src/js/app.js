@@ -31,9 +31,8 @@ function initGMBReviewModal() {
     const modalBody = modal ? modal.querySelector('.gmb-modal-body') : null;
     const closeBtn = modal ? modal.querySelector('.gmb-modal-close') : null;
     const overlay = modal ? modal.querySelector('.gmb-modal-overlay') : null;
-    const modalTemplates = document.getElementById('gmb-modal-templates');
 
-    if (!modal || !modalBody || !modalTemplates) return;
+    if (!modal || !modalBody) return;
 
     const dialog = modal.querySelector('[role="dialog"]') || modal;
     const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -42,20 +41,23 @@ function initGMBReviewModal() {
     let opener = null;
 
     // Function to open modal
-    function openModal(reviewIndex, trigger) {
-        // Get the corresponding pre-rendered template
-        const template = modalTemplates.querySelector(`[data-review-index="${reviewIndex}"]`);
-        if (!template) return;
+    // The review is not rendered twice in the page: the modal shows a copy of
+    // the card, with the full text and without the card-only controls
+    function openModal(trigger) {
+        const card = trigger.closest('.gmb-review-card');
+        if (!card) return;
 
-        // Clone template content into modal
-        modalBody.innerHTML = template.innerHTML;
+        const copy = card.cloneNode(true);
+        copy.classList.add('is-modal');
+        copy.querySelectorAll('.gmb-review-source, .gmb-read-more-btn').forEach(el => el.remove());
+        modalBody.replaceChildren(copy);
 
         // Name the dialog after the review ("Review by …") for screen readers
-        if (template.dataset.modalLabel) {
-            dialog.setAttribute('aria-label', template.dataset.modalLabel);
+        if (trigger.dataset.modalLabel) {
+            dialog.setAttribute('aria-label', trigger.dataset.modalLabel);
         }
 
-        opener = trigger || document.activeElement;
+        opener = trigger;
 
         // Show modal
         modal.classList.add('is-active');
@@ -113,8 +115,7 @@ function initGMBReviewModal() {
         if (!button) return;
 
         e.preventDefault();
-        const reviewIndex = parseInt(button.getAttribute('data-review-index'), 10);
-        openModal(reviewIndex, button);
+        openModal(button);
     });
 
     // Event listener for close button

@@ -116,9 +116,21 @@
   gap: 1.5rem;
   align-items: center;
 
-  .gmb-review-avatar, gmb-review-avatar-placeholder {
+  .gmb-review-avatar, .gmb-review-avatar-placeholder {
+    flex: none;
     width: 3.375rem;
     height: 3.375rem;
+  }
+
+  // Reviewer without a photo: their initial in a circle
+  .gmb-review-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 600;
+    color: #fff;
+    background-color: var(--gmb-color-accent);
   }
 
   .gmb-review-author-info {

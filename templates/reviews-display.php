@@ -119,11 +119,4 @@ if (!defined('ABSPATH')) {
         </div>
     </div>
 
-    <div id="gmb-modal-templates" style="display: none;">
-        <?php
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML built from templates/review-card.php where every value is escaped
-        echo wgmbr_render_modal_templates($data['reviews'], 0);
-        ?>
-    </div>
-
 </div>

@@ -1,6 +1,6 @@
 // Masonry layout script — "Show more" AJAX loading.
 // The masonry grid itself is pure CSS (multi-column); this script only appends
-// new cards and their modal templates on demand.
+// new cards on demand (the review modal copies the card itself, see app.js).
 //
 // The next batch is prefetched in the background: an admin-ajax request pays
 // the full WordPress bootstrap cost, so we pay it while the visitor reads the
@@ -13,7 +13,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!grid || !showMoreBtn) return;
 
     const showMoreWrapper = showMoreBtn.closest('.gmb-show-more-wrapper');
-    const modalTemplates = document.getElementById('gmb-modal-templates');
     const originalLabel = showMoreBtn.textContent;
 
     let nextBatch = null; // prefetched data, ready to append
@@ -74,10 +73,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 item.classList.add('is-appearing');
             });
             firstNewItem = newItems[0] || null;
-        }
-
-        if (modalTemplates && data.modals) {
-            modalTemplates.insertAdjacentHTML('beforeend', data.modals);
         }
 
         // Show "Read more" buttons on newly added truncated cards

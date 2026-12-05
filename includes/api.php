@@ -42,12 +42,11 @@ function wgmbr_download_profile_photo($photo_url, $review_id, $force = false) {
         file_put_contents($gmb_dir . '/index.php', "<?php\n// Silence is golden.\n");
     }
 
-    // Generate filename based on review ID
+    // Generate filename based on review ID (WebP, see wgmbr_save_photo_as_webp)
     $sanitized_id = sanitize_file_name($review_id);
-    $extension = 'jpg'; // Google profile photos are typically JPG
-    $filename = 'profile-' . $sanitized_id . '.' . $extension;
-    $filepath = $gmb_dir . '/' . $filename;
-    $fileurl = $gmb_url . '/' . $filename;
+    $basename = 'profile-' . $sanitized_id;
+    $filepath = $gmb_dir . '/' . $basename . '.webp';
+    $fileurl = $gmb_url . '/' . $basename . '.webp';
 
     // If file already exists, return its URL
     if (!$force && file_exists($filepath)) {
@@ -105,17 +104,111 @@ function wgmbr_download_profile_photo($photo_url, $review_id, $force = false) {
         return '';
     }
 
-    // Save the image locally
+    // Save the image locally, in a temporary file first: the image editor
+    // converts it to WebP from there
+    $tmp_path = $gmb_dir . '/' . $basename . '.tmp';
     // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Direct file operation needed for image download
-    $saved = file_put_contents($filepath, $image_data);
+    $saved = file_put_contents($tmp_path, $image_data);
 
     if ($saved === false) {
-        wgmbr_log_error('photo_download', 'Failed to save image to: ' . $filepath);
+        wgmbr_log_error('photo_download', 'Failed to save image to: ' . $tmp_path);
         return '';
     }
 
-    return $fileurl;
+    if (wgmbr_save_photo_as_webp($tmp_path, $filepath)) {
+        wp_delete_file($tmp_path);
+        // Copy saved by plugin versions before 1.3.0
+        wp_delete_file($gmb_dir . '/' . $basename . '.jpg');
+        return $fileurl;
+    }
+
+    // No WebP support on this server: keep the original format
+    $extension = ($image_info['mime'] === 'image/png') ? 'png' : 'jpg';
+    $fallback = $gmb_dir . '/' . $basename . '.' . $extension;
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Same directory, file written just above
+    if (!rename($tmp_path, $fallback)) {
+        wp_delete_file($tmp_path);
+        wgmbr_log_error('photo_download', 'Failed to save image to: ' . $fallback);
+        return '';
+    }
+
+    $fallback_url = $gmb_url . '/' . $basename . '.' . $extension;
+    return $force ? add_query_arg('v', time(), $fallback_url) : $fallback_url;
 }
+
+/**
+ * Converts a reviewer photo to WebP (a 120 px photo goes from ~15 KB in JPG
+ * to ~4 KB), with the image editor bundled with WordPress (GD or Imagick)
+ *
+ * @param string $source Path of the image to convert
+ * @param string $destination Path of the .webp file to write
+ * @return bool True when the WebP file was written
+ */
+function wgmbr_save_photo_as_webp($source, $destination) {
+    if (!wp_image_editor_supports(array('mime_type' => 'image/webp'))) {
+        return false;
+    }
+
+    $editor = wp_get_image_editor($source);
+    if (is_wp_error($editor)) {
+        return false;
+    }
+
+    $editor->set_quality(80);
+    $result = $editor->save($destination, 'image/webp');
+
+    // GD cannot write palette images to WebP: it leaves an empty file (and a
+    // PHP warning) instead of an error, so check the file itself
+    clearstatcache(true, $destination);
+    if (is_wp_error($result) || !file_exists($destination) || filesize($destination) === 0) {
+        wp_delete_file($destination);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * One-time conversion of the photos saved before 1.3.0 (JPG) to WebP.
+ * Works on the local files: nothing is downloaded from Google again.
+ */
+function wgmbr_maybe_convert_photos_to_webp() {
+    if (get_option('wgmbr_photos_webp') || !wp_image_editor_supports(array('mime_type' => 'image/webp'))) {
+        return;
+    }
+
+    $upload_dir = wp_upload_dir();
+    $gmb_dir = $upload_dir['basedir'] . '/gmb-reviews';
+    $gmb_url = $upload_dir['baseurl'] . '/gmb-reviews';
+
+    $post_ids = get_posts(array(
+        'post_type' => 'wgmbr_review',
+        'post_status' => 'any',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One-time migration
+        'meta_key' => '_wgmbr_reviewer_photo',
+    ));
+
+    foreach ($post_ids as $post_id) {
+        $photo = (string) get_post_meta($post_id, '_wgmbr_reviewer_photo', true);
+        $file = wp_basename((string) wp_parse_url($photo, PHP_URL_PATH));
+
+        // Only the plugin's own JPG copies
+        if (!preg_match('/^profile-[^\/]+\.jpg$/', $file) || !file_exists($gmb_dir . '/' . $file)) {
+            continue;
+        }
+
+        $webp = preg_replace('/\.jpg$/', '.webp', $file);
+        if (wgmbr_save_photo_as_webp($gmb_dir . '/' . $file, $gmb_dir . '/' . $webp)) {
+            update_post_meta($post_id, '_wgmbr_reviewer_photo', $gmb_url . '/' . $webp);
+            wp_delete_file($gmb_dir . '/' . $file);
+        }
+    }
+
+    update_option('wgmbr_photos_webp', 1, false);
+}
+add_action('admin_init', 'wgmbr_maybe_convert_photos_to_webp');
 
 // ============================================================================
 // OAUTH 2.0 FUNCTIONS

@@ -60,7 +60,8 @@ function wgmbr_enqueue_frontend_scripts() {
         WGMBR_PLUGIN_URL . 'assets/js/app.js',
         array(),
         wgmbr_asset_version('assets/js/app.js'),
-        true  // Load in footer
+        // Footer + defer: never blocks the page rendering
+        array('in_footer' => true, 'strategy' => 'defer')
     );
 
     if (wgmbr_get_layout() === 'masonry') {
@@ -69,7 +70,7 @@ function wgmbr_enqueue_frontend_scripts() {
             WGMBR_PLUGIN_URL . 'assets/js/masonry.js',
             array('wgmbr-frontend-app'),
             wgmbr_asset_version('assets/js/masonry.js'),
-            true
+            array('in_footer' => true, 'strategy' => 'defer')
         );
 
         wp_localize_script('wgmbr-frontend-masonry', 'wgmbrFront', array(
@@ -85,7 +86,7 @@ function wgmbr_enqueue_frontend_scripts() {
             WGMBR_PLUGIN_URL . 'assets/js/slider.js',
             array('wgmbr-frontend-app'),
             wgmbr_asset_version('assets/js/slider.js'),
-            true
+            array('in_footer' => true, 'strategy' => 'defer')
         );
 
         // Screen reader messages of the carousel ({{index}} and {{slidesLength}}
@@ -342,7 +343,7 @@ function wgmbr_render_stars($rating) {
  * Shared between the initial shortcode render and the "Show more" AJAX endpoint
  *
  * @param array $reviews Parsed review objects
- * @param int $start_index Review index of the first card (for modal templates)
+ * @param int $start_index Review index of the first card
  * @return string HTML (escaped in templates/review-card.php)
  */
 function wgmbr_render_masonry_items($reviews, $start_index = 0) {
@@ -354,35 +355,6 @@ function wgmbr_render_masonry_items($reviews, $start_index = 0) {
         $wgmbr_parsed_item = $wgmbr_review;
         ?>
         <div class="gmb-masonry-item" data-post-id="<?php echo absint($wgmbr_review->post_id); ?>">
-            <?php include WGMBR_PLUGIN_DIR . 'templates/review-card.php'; ?>
-        </div>
-        <?php
-    }
-
-    return ob_get_clean();
-}
-
-/**
- * Render hidden modal templates for a set of reviews
- * Shared between the initial shortcode render and the "Show more" AJAX endpoint
- *
- * @param array $reviews Parsed review objects
- * @param int $start_index Review index of the first template
- * @return string HTML (escaped in templates/review-card.php)
- */
-function wgmbr_render_modal_templates($reviews, $start_index = 0) {
-    ob_start();
-
-    foreach ($reviews as $wgmbr_i => $wgmbr_review) {
-        $wgmbr_review_index = $start_index + $wgmbr_i;
-        $wgmbr_is_modal = true;
-        $wgmbr_parsed_item = $wgmbr_review;
-        ?>
-        <div class="gmb-modal-template" data-review-index="<?php echo absint($wgmbr_review_index); ?>"
-             data-modal-label="<?php
-                /* translators: %s: Reviewer name */
-                echo esc_attr(sprintf(__('Review by %s', 'reviews-for-google-my-business'), $wgmbr_review->name));
-             ?>">
             <?php include WGMBR_PLUGIN_DIR . 'templates/review-card.php'; ?>
         </div>
         <?php
@@ -427,7 +399,7 @@ function wgmbr_load_more_reviews_ajax() {
 
     // VALIDATE: never serve more than the shortcode limit
     if ($shown >= $limit) {
-        wp_send_json_success(array('html' => '', 'modals' => '', 'has_more' => false));
+        wp_send_json_success(array('html' => '', 'has_more' => false));
     }
 
     $batch = min(WGMBR_MASONRY_BATCH, $limit - $shown);
@@ -452,12 +424,10 @@ function wgmbr_load_more_reviews_ajax() {
     $reviews = $result['reviews'];
     $fetched = count($reviews);
 
-    // Modal template indexes continue after the cards already on the page
     $has_more = ($shown + $fetched) < $limit && $result['query']->found_posts > $fetched;
 
     wp_send_json_success(array(
         'html' => wgmbr_render_masonry_items($reviews, $shown),
-        'modals' => wgmbr_render_modal_templates($reviews, $shown),
         'has_more' => $has_more,
     ));
 }
