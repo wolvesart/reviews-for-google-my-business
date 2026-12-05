@@ -1,18 +1,17 @@
-// Masonry layout script — "Show more" AJAX loading.
-// The masonry grid itself is pure CSS (multi-column); this script only appends
-// new cards on demand (the review modal copies the card itself, see app.js).
+// "Show more" button of the grid, masonry and list layouts (AJAX loading).
+// The layouts themselves are pure CSS; this script only appends new cards on
+// demand (the review modal copies the card itself, see app.js). Each widget
+// of the page has its own instance.
 //
 // The next batch is prefetched in the background: an admin-ajax request pays
 // the full WordPress bootstrap cost, so we pay it while the visitor reads the
 // first cards instead of when they click — the click then feels instant.
 
-document.addEventListener('DOMContentLoaded', function() {
-    const grid = document.querySelector('.gmb-reviews-masonry');
-    const showMoreBtn = document.querySelector('.gmb-show-more-btn');
+function initShowMore(grid) {
+    const showMoreWrapper = grid.parentNode.querySelector('.gmb-show-more-wrapper');
+    const showMoreBtn = showMoreWrapper ? showMoreWrapper.querySelector('.gmb-show-more-btn') : null;
 
-    if (!grid || !showMoreBtn) return;
-
-    const showMoreWrapper = showMoreBtn.closest('.gmb-show-more-wrapper');
+    if (!showMoreBtn) return;
     const originalLabel = showMoreBtn.textContent;
 
     let nextBatch = null; // prefetched data, ready to append
@@ -21,15 +20,19 @@ document.addEventListener('DOMContentLoaded', function() {
     function requestBatch() {
         // IDs of the reviews already displayed, so the server excludes them
         // (works for both "recent" and "random" orders, no duplicates)
-        const shownIds = Array.from(grid.querySelectorAll('.gmb-masonry-item[data-post-id]'))
+        const shownIds = Array.from(grid.querySelectorAll('.gmb-review-item[data-post-id]'))
             .map(item => item.getAttribute('data-post-id'));
 
+        // The server reads the filters from the saved widget; the shortcode
+        // attributes (limit, category…) are sent back as they were written
         const formData = new FormData();
         formData.append('action', 'wgmbr_load_more_reviews');
-        formData.append('order', grid.dataset.order || 'recent');
-        formData.append('limit', grid.dataset.limit || '');
-        formData.append('category', grid.dataset.category || '');
-        formData.append('category_filter', grid.dataset.categoryFilter || '0');
+        formData.append('widget', grid.dataset.widget || '0');
+        let atts = {};
+        try {
+            atts = JSON.parse(grid.dataset.atts || '{}');
+        } catch (e) { /* no attributes */ }
+        Object.keys(atts).forEach(key => formData.append('atts[' + key + ']', atts[key]));
         shownIds.forEach(id => formData.append('exclude[]', id));
 
         return fetch(wgmbrFront.ajaxUrl, {
@@ -153,4 +156,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     setTimeout(prefetch, 3500);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Not in the admin preview: its settings are not saved yet
+    document.querySelectorAll('.gmb-reviews-items').forEach(function(grid) {
+        if (!grid.closest('[data-gmb-preview]')) {
+            initShowMore(grid);
+        }
+    });
 });

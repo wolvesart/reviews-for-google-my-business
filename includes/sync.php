@@ -165,6 +165,9 @@ function wgmbr_do_sync() {
         );
     }
 
+    // Profile links used by the badge ("Write a review", Google Maps page)
+    wgmbr_maybe_refresh_location_links($access_token);
+
     $parent = WGMBR_ACCOUNT_ID . '/' . WGMBR_LOCATION_ID;
     $fetched = wgmbr_fetch_all_reviews_pages($access_token, $parent, WGMBR_API_MAX_PAGES);
 

@@ -51,17 +51,6 @@
   }
 }
 
-// Force full width slides when showing 1 at a time (2 slides case)
-.gmb-reviews-swiper-wrapper[data-slide-count="2"] {
-  @media (min-width: map-get($breakpoints, tablet)) {
-    max-width: 1000px;
-  }
-
-  .gmb-reviews-swiper .swiper-slide {
-    width: 100% !important;
-  }
-}
-
 // Navigation
 // Real <button> elements; the arrow icon is drawn by an inner span so the CSS
 // mask does not clip the focus outline of the button itself

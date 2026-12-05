@@ -40,17 +40,33 @@ function initGMBReviewModal() {
     // Element that opened the modal, focused again on close
     let opener = null;
 
-    // Function to open modal
-    // The review is not rendered twice in the page: the modal shows a copy of
-    // the card, with the full text and without the card-only controls
+    // Function to open modal, from a card's "Read more" or from a badge
     function openModal(trigger) {
-        const card = trigger.closest('.gmb-review-card');
-        if (!card) return;
+        let content;
 
-        const copy = card.cloneNode(true);
-        copy.classList.add('is-modal');
-        copy.querySelectorAll('.gmb-review-source, .gmb-read-more-btn').forEach(el => el.remove());
-        modalBody.replaceChildren(copy);
+        if (trigger.hasAttribute('data-gmb-badge')) {
+            // Badge: the reviews of the widget, rendered in an inert <template>
+            const template = trigger.parentNode.querySelector('.gmb-badge-template');
+            if (!template) return;
+            content = template.content.cloneNode(true);
+        } else {
+            // The review is not rendered twice in the page: the modal shows a
+            // copy of the card, with the full text and without the card-only controls
+            const card = trigger.closest('.gmb-review-card');
+            if (!card) return;
+            content = card.cloneNode(true);
+            content.classList.add('is-modal');
+            content.querySelectorAll('.gmb-review-source, .gmb-read-more-btn').forEach(el => el.remove());
+        }
+
+        modal.classList.toggle('is-list', trigger.hasAttribute('data-gmb-badge'));
+        modalBody.replaceChildren(content);
+        modalBody.scrollTop = 0;
+
+        // Each widget has its own colors (CSS custom properties on its
+        // container): the modal, outside of it, takes the same ones
+        const container = trigger.closest('.gmb-reviews-container');
+        modal.setAttribute('style', container ? (container.getAttribute('style') || '') : '');
 
         // Name the dialog after the review ("Review by …") for screen readers
         if (trigger.dataset.modalLabel) {
@@ -108,10 +124,10 @@ function initGMBReviewModal() {
         }
     }
 
-    // Event delegation for "Read more" buttons, so cards appended later
-    // (masonry "Show more") work without rebinding
+    // Event delegation for "Read more" buttons and badges, so cards appended
+    // later ("Show more", admin preview) work without rebinding
     document.addEventListener('click', function(e) {
-        const button = e.target.closest('.gmb-read-more-btn');
+        const button = e.target.closest('.gmb-read-more-btn, [data-gmb-badge]');
         if (!button) return;
 
         e.preventDefault();

@@ -4,3 +4,7 @@
 @import 'shared/notice';
 @import 'frontend/components/notice';
 @import 'frontend/components/modal';
+
+// Layouts without third-party code (the slider has its own file: Swiper)
+@import 'frontend/layout/items';
+@import 'frontend/layout/badge';

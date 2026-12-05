@@ -23,54 +23,39 @@ function recheckTruncation() {
     });
 }
 
-// Initialize Swiper for GMB Reviews
-document.addEventListener('DOMContentLoaded', function() {
-    const reviewsSwiper = document.querySelector('.gmb-reviews-swiper');
+// Initialize one slider (a page can hold several slider widgets; the admin
+// preview calls window.wgmbrInitSliders() after each render)
+function initSlider(reviewsSwiper) {
+    if (reviewsSwiper.swiper || reviewsSwiper.dataset.gmbSlider) return;
+    reviewsSwiper.dataset.gmbSlider = '1';
 
-    if (!reviewsSwiper) return;
-
-    // Count number of slides
-    const slides = reviewsSwiper.querySelectorAll('.swiper-slide');
-    const slideCount = slides.length;
-
-    // 1 slide: disable slider completely
-    if (slideCount === 1) {
-        const wrapper = reviewsSwiper.closest('.gmb-reviews-swiper-wrapper');
-        if (wrapper) {
-            wrapper.classList.add('gmb-static-layout');
-            wrapper.setAttribute('data-slide-count', slideCount);
-        }
-
-        // Hide navigation elements
-        const navButtons = document.querySelectorAll('.gmb-swiper-button-prev, .gmb-swiper-button-next');
-        const pagination = document.querySelector('.gmb-swiper-pagination');
-        navButtons.forEach(btn => btn.style.display = 'none');
-        if (pagination) pagination.style.display = 'none';
-
-        return;
-    }
-
-    // Add slide count attribute for CSS styling
     const wrapper = reviewsSwiper.closest('.gmb-reviews-swiper-wrapper');
+    const slideCount = reviewsSwiper.querySelectorAll('.swiper-slide').length;
+    const prevEl = wrapper ? wrapper.querySelector('.gmb-swiper-button-prev') : null;
+    const nextEl = wrapper ? wrapper.querySelector('.gmb-swiper-button-next') : null;
+    const paginationEl = wrapper ? wrapper.querySelector('.gmb-swiper-pagination') : null;
+
     if (wrapper) {
         wrapper.setAttribute('data-slide-count', slideCount);
     }
 
-    // 2 slides: always show 1 at a time (for loop to work)
-    // 3+ slides: responsive (1 -> 2 -> 3)
-    const breakpointsConfig = slideCount === 2
-        ? {
-            640: { slidesPerView: 1, spaceBetween: 24, slidesPerGroup: 1 },
-            768: { slidesPerView: 1, spaceBetween: 24, slidesPerGroup: 1 },
-            1024: { slidesPerView: 1, spaceBetween: 32, slidesPerGroup: 1 }
+    // 0 or 1 review: no slider
+    if (slideCount < 2) {
+        if (wrapper) {
+            wrapper.classList.add('gmb-static-layout');
         }
-        : {
-            640: { slidesPerView: 1, spaceBetween: 24, slidesPerGroup: 1 },
-            768: { slidesPerView: 2, spaceBetween: 24, slidesPerGroup: 1 },
-            1024: { slidesPerView: 3, spaceBetween: 32, slidesPerGroup: 1 }
-        };
+        [prevEl, nextEl, paginationEl].forEach(el => { if (el) el.style.display = 'none'; });
+        return;
+    }
 
-    new Swiper('.gmb-reviews-swiper', {
+    // Columns of the widget, never more than the reviews. Breakpoints follow
+    // the width of the widget itself, not of the window: a slider in a narrow
+    // column (or in the mobile preview of the admin) gets fewer columns.
+    const columns = Math.min(parseInt(reviewsSwiper.dataset.columns, 10) || 3, slideCount);
+    const columnsMobile = Math.min(parseInt(reviewsSwiper.dataset.columnsMobile, 10) || 1, columns);
+    const columnsTablet = Math.max(columnsMobile, Math.min(2, columns));
+
+    new Swiper(reviewsSwiper, {
         modules: [Navigation, Pagination, A11y],
 
         // Screen readers: live announcement of the visible review, labelled
@@ -87,28 +72,24 @@ document.addEventListener('DOMContentLoaded', function() {
             lastSlideMessage: sliderI18n.last || 'This is the last review',
         },
 
-        // Slides per view
-        slidesPerView: 1,
+        slidesPerView: columnsMobile,
         spaceBetween: 24,
         slidesPerGroup: 1,
 
-        // Responsive breakpoints
-        breakpoints: breakpointsConfig,
-
-        // Navigation arrows
-        navigation: {
-            nextEl: '.gmb-swiper-button-next',
-            prevEl: '.gmb-swiper-button-prev',
+        breakpointsBase: 'container',
+        breakpoints: {
+            600: { slidesPerView: columnsTablet, spaceBetween: 24 },
+            900: { slidesPerView: columns, spaceBetween: 32 },
         },
 
-        // Pagination
+        navigation: { nextEl: nextEl, prevEl: prevEl },
+
         pagination: {
-            el: '.gmb-swiper-pagination',
+            el: paginationEl,
             clickable: true,
             dynamicBullets: true,
             type: 'bullets',
         },
-
         on: {
             // Swiper only gives the slides their real width once it has run:
             // app.js measured the cards full-width, so a review clamped at
@@ -169,4 +150,12 @@ document.addEventListener('DOMContentLoaded', function() {
         observer: true,
         observeParents: true,
     });
+}
+
+window.wgmbrInitSliders = function(root) {
+    (root || document).querySelectorAll('.gmb-reviews-swiper').forEach(initSlider);
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    window.wgmbrInitSliders(document);
 });
