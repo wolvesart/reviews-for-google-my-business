@@ -1,7 +1,7 @@
 <?php
 /**
  * Reviews for Google My Business - Shortcode and HTML display
- * Shortcode [wgmbr_reviews] and rendering functions
+ * Shortcode [wgmbr_reviews id="N"] and rendering functions
  */
 
 // Prevent direct access
@@ -10,152 +10,128 @@ if (!defined('ABSPATH')) {
 }
 
 // ============================================================================
-// STYLES FRONTEND
+// FRONTEND ASSETS
 // ============================================================================
 
 /**
- * Register frontend styles
- * Common styles always load with the shortcode; layout-specific styles
- * (slider = Swiper CSS, masonry = CSS columns) load only for the active layout
+ * Load the frontend files a widget needs. Called by each shortcode of the
+ * page: common files load once, layout files only for the layouts in use
+ * (Swiper for the slider, the "Show more" script for grid, masonry and list).
+ *
+ * @param array $settings Resolved widget settings
  */
-function wgmbr_enqueue_frontend_styles() {
+function wgmbr_enqueue_frontend_assets($settings) {
+    $layout = $settings['layout'];
+
     wp_enqueue_style(
         'wgmbr-frontend-styles',
         WGMBR_PLUGIN_URL . 'assets/css/frontend.css',
         array(),
-        WGMBR_VERSION
+        wgmbr_asset_version('assets/css/frontend.css')
     );
 
-    if (wgmbr_get_layout() === 'masonry') {
-        wp_enqueue_style(
-            'wgmbr-masonry-styles',
-            WGMBR_PLUGIN_URL . 'assets/css/masonry.css',
-            array('wgmbr-frontend-styles'),
-            WGMBR_VERSION
-        );
-    } else {
-        wp_enqueue_style(
-            'wgmbr-slider-styles',
-            WGMBR_PLUGIN_URL . 'assets/css/slider.css',
-            array('wgmbr-frontend-styles'),
-            WGMBR_VERSION
-        );
-    }
-
-    // Add custom inline styles if options are set
-    $custom_css = wgmbr_generate_custom_css();
-    if (!empty($custom_css)) {
-        wp_add_inline_style('wgmbr-frontend-styles', $custom_css);
-    }
-}
-
-/**
- * Register frontend scripts
- * app.js (modal + read more) always loads; Swiper loads only for the slider
- * layout, the "Show more" AJAX script only for the masonry layout
- */
-function wgmbr_enqueue_frontend_scripts() {
+    // app.js: review modal (cards and badge) + "Read more" detection
     wp_enqueue_script(
         'wgmbr-frontend-app',
         WGMBR_PLUGIN_URL . 'assets/js/app.js',
         array(),
-        WGMBR_VERSION,
-        true  // Load in footer
+        wgmbr_asset_version('assets/js/app.js'),
+        // Footer + defer: never blocks the page rendering
+        array('in_footer' => true, 'strategy' => 'defer')
     );
 
-    if (wgmbr_get_layout() === 'masonry') {
-        wp_enqueue_script(
-            'wgmbr-frontend-masonry',
-            WGMBR_PLUGIN_URL . 'assets/js/masonry.js',
-            array('wgmbr-frontend-app'),
-            WGMBR_VERSION,
-            true
+    if ($layout === 'slider') {
+        wp_enqueue_style(
+            'wgmbr-slider-styles',
+            WGMBR_PLUGIN_URL . 'assets/css/slider.css',
+            array('wgmbr-frontend-styles'),
+            wgmbr_asset_version('assets/css/slider.css')
         );
 
-        wp_localize_script('wgmbr-frontend-masonry', 'wgmbrFront', array(
+        if (!wp_script_is('wgmbr-frontend-slider', 'enqueued')) {
+            wp_enqueue_script(
+                'wgmbr-frontend-slider',
+                WGMBR_PLUGIN_URL . 'assets/js/slider.js',
+                array('wgmbr-frontend-app'),
+                wgmbr_asset_version('assets/js/slider.js'),
+                array('in_footer' => true, 'strategy' => 'defer')
+            );
+
+            // Screen reader messages of the carousel ({{index}} and {{slidesLength}}
+            // are replaced by Swiper and must be kept as-is in translations)
+            wp_localize_script('wgmbr-frontend-slider', 'wgmbrSlider', wgmbr_slider_i18n());
+        }
+    }
+
+    // "Show more": grid, masonry, list, and the window of the badge
+    $has_show_more = in_array($layout, array('grid', 'masonry', 'list'), true)
+        || ($layout === 'badge' && !wgmbr_badge_opens_google($settings));
+
+    if ($has_show_more && !wp_script_is('wgmbr-frontend-show-more', 'enqueued')) {
+        wp_enqueue_script(
+            'wgmbr-frontend-show-more',
+            WGMBR_PLUGIN_URL . 'assets/js/show-more.js',
+            array('wgmbr-frontend-app'),
+            wgmbr_asset_version('assets/js/show-more.js'),
+            array('in_footer' => true, 'strategy' => 'defer')
+        );
+
+        wp_localize_script('wgmbr-frontend-show-more', 'wgmbrFront', array(
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'i18n' => array(
                 'loading' => esc_html__('Loading...', 'reviews-for-google-my-business'),
                 'error' => esc_html__('Unable to load more reviews. Please try again.', 'reviews-for-google-my-business'),
             ),
         ));
-    } else {
-        wp_enqueue_script(
-            'wgmbr-frontend-slider',
-            WGMBR_PLUGIN_URL . 'assets/js/slider.js',
-            array('wgmbr-frontend-app'),
-            WGMBR_VERSION,
-            true
-        );
+    }
+
+    // The review modal is shared by every widget of the page: printed once
+    if (!has_action('wp_footer', 'wgmbr_print_review_modal')) {
+        add_action('wp_footer', 'wgmbr_print_review_modal');
     }
 }
 
 /**
- * Generate custom CSS based on user options
- * Uses CSS Custom Properties (CSS variables) for cleaner overrides
+ * Screen reader messages of the slider (wp_localize_script → wgmbrSlider)
  *
- * Security: Implements "Escape Late" principle - all values are escaped before output
+ * @return array
  */
-function wgmbr_generate_custom_css() {
-    $custom_vars = array();
+function wgmbr_slider_i18n() {
+    return array(
+        'i18n' => array(
+            'carousel' => __('carousel', 'reviews-for-google-my-business'),
+            'slide' => __('review', 'reviews-for-google-my-business'),
+            /* translators: keep {{index}} and {{slidesLength}} unchanged */
+            'slideLabel' => __('Review {{index}} of {{slidesLength}}', 'reviews-for-google-my-business'),
+            /* translators: keep {{index}} unchanged */
+            'bullet' => __('Go to review {{index}}', 'reviews-for-google-my-business'),
+            'prev' => __('Previous review', 'reviews-for-google-my-business'),
+            'next' => __('Next review', 'reviews-for-google-my-business'),
+            'first' => __('This is the first review', 'reviews-for-google-my-business'),
+            'last' => __('This is the last review', 'reviews-for-google-my-business'),
+        ),
+    );
+}
 
-    $default_colors = WGMBR_DEFAULT_COLORS;
+/**
+ * Review modal (one per page, filled by app.js when it opens)
+ */
+function wgmbr_print_review_modal() {
+    ?>
+    <div class="gmb-review-modal" id="gmb-review-modal">
+        <div class="gmb-modal-overlay"></div>
+        <div class="gmb-modal-content" role="dialog" aria-modal="true" tabindex="-1"
+             aria-label="<?php esc_attr_e('Review', 'reviews-for-google-my-business'); ?>">
+            <button type="button" class="gmb-modal-close" aria-label="<?php esc_attr_e('Close', 'reviews-for-google-my-business'); ?>">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
 
-    // Card background color
-    $card_bg = get_option('wgmbr_color_card_bg');
-    if ($card_bg && $card_bg !== $default_colors['card_bg']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-card-bg: " . esc_attr($card_bg);
-    }
-
-    // Card border radius
-    $card_radius = get_option('wgmbr_radius_card');
-    if ($card_radius !== false && $card_radius !== '' && $card_radius !== WGMBR_DEFAULT_CARD_RADIUS) {
-        // ESCAPE LATE: Ensure it's a safe integer for CSS output
-        $custom_vars[] = "--gmb-radius-card: " . absint($card_radius) . "px";
-    }
-
-    // Star color
-    $color_star = get_option('wgmbr_color_star');
-    if ($color_star && $color_star !== $default_colors['star']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-star: " . esc_attr($color_star);
-    }
-
-    // Text color
-    $color_text_primary = get_option('wgmbr_color_text_primary');
-    if ($color_text_primary && $color_text_primary !== $default_colors['text_primary']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-text-primary: " . esc_attr($color_text_primary);
-    }
-
-    // Summary text color
-    $color_test_resume = get_option('wgmbr_color_text_resume');
-    if ($color_test_resume && $color_test_resume !== $default_colors['text_resume']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-text-resume: " . esc_attr($color_test_resume);
-    }
-
-    // Navigation color (slider arrows + pagination dots)
-    $color_accent = get_option('wgmbr_color_accent');
-    if ($color_accent && $color_accent !== $default_colors['accent']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-accent: " . esc_attr($color_accent);
-    }
-
-    // "Show more" button color (masonry layout)
-    $color_show_more = get_option('wgmbr_color_show_more');
-    if ($color_show_more && $color_show_more !== $default_colors['show_more']) {
-        // ESCAPE LATE: Escape hex color for CSS output
-        $custom_vars[] = "--gmb-color-show-more: " . esc_attr($color_show_more);
-    }
-
-    // Generate CSS only if there are custom values
-    if (!empty($custom_vars)) {
-        return ":root {\n  " . implode(";\n  ", $custom_vars) . ";\n}";
-    }
-
-    return '';
+            <div class="gmb-modal-body"></div>
+        </div>
+    </div>
+    <?php
 }
 
 // ============================================================================
@@ -163,33 +139,44 @@ function wgmbr_generate_custom_css() {
 // ============================================================================
 
 /**
- * Shortcode to display GMB reviews
+ * [wgmbr_reviews id="N"]: displays a saved widget (the default widget
+ * without id). The 1.x attributes limit, category, order and show_summary
+ * still work and take precedence over the widget settings.
  *
  * @param array $atts Shortcode attributes
  * @return string Reviews HTML
  */
 function wgmbr_reviews_shortcode($atts) {
-    // Load styles and scripts only if shortcode is used
-    wgmbr_enqueue_frontend_styles();
-    wgmbr_enqueue_frontend_scripts();
-
     $atts = shortcode_atts(array(
-        'limit' => WGMBR_DEFAULT_REVIEW_LIMIT,
-        'category' => null,  // Category slug (null = all, string = one or more separated by comma)
-        'show_summary' => 'true',  // Display summary (true/false)
-        'order' => 'recent'  // Display order: 'recent' (newest first) or 'random'
+        'id' => null,
+        'limit' => null,
+        'category' => null,  // Category slug(s), comma separated; "" = reviews without category
+        'show_summary' => null,
+        'order' => null,  // 'recent' or 'random'
     ), $atts, 'wgmbr_reviews');
 
-    // VALIDATE: Safelist the order attribute, then map it to a WP_Query orderby
-    $order = in_array($atts['order'], array('recent', 'random'), true) ? $atts['order'] : 'recent';
-    $orderby = ($order === 'random') ? 'rand' : 'date';
+    $settings = wgmbr_resolve_widget_settings($atts);
 
-    // Check if API is authenticated and if there are reviews
-    $has_token = get_option('wgmbr_access_token') ? true : false;
-    $total_reviews = wgmbr_get_total_reviews_count();
+    // Unknown widget id: a hint for administrators, nothing for visitors
+    if ($settings === null) {
+        if (!current_user_can('manage_options')) {
+            return '';
+        }
 
-    // If not authenticated and no reviews exist, show error message
-    if (!$has_token && $total_reviews === 0) {
+        return sprintf(
+            '<div class="gmb-notice warning"><p>%s</p></div>',
+            /* translators: %d: widget ID */
+            esc_html(sprintf(__('Google reviews: widget #%d does not exist (anymore). Check the shortcode in the plugin\'s Widgets tab.', 'reviews-for-google-my-business'), absint($atts['id'])))
+        );
+    }
+
+    // If not authenticated and no reviews exist: setup hint for administrators
+    // only, nothing for visitors (an admin message must never show publicly)
+    if (!get_option('wgmbr_access_token') && wgmbr_get_total_reviews_count() === 0) {
+        if (!current_user_can('manage_options')) {
+            return '';
+        }
+
         $admin_url = admin_url('admin.php?page=wgmbr-settings');
         return sprintf(
             '<div class="gmb-notice warning">
@@ -205,70 +192,74 @@ function wgmbr_reviews_shortcode($atts) {
         );
     }
 
-    $layout = wgmbr_get_layout();
-    $limit = max(1, (int) $atts['limit']);
-    $has_category_filter = ($atts['category'] !== null);
-    $category_param = $has_category_filter ? wgmbr_parse_category_param($atts['category']) : null;
+    wgmbr_enqueue_frontend_assets($settings);
+
+    return wgmbr_render_widget($settings);
+}
+add_shortcode('wgmbr_reviews', 'wgmbr_reviews_shortcode');
+
+/**
+ * HTML of a widget (shortcode and admin preview)
+ *
+ * @param array $settings Resolved settings (see wgmbr_resolve_widget_settings)
+ * @param bool $is_preview Admin preview: "Show more" is not wired
+ * @return string
+ */
+function wgmbr_render_widget($settings, $is_preview = false) {
+    $layout = $settings['layout'];
+    $limit = (int) $settings['limit'];
     $has_more = false;
 
-    // Get reviews from CPT
-    if ($layout === 'masonry') {
-        // Masonry: only fetch the first batch, the rest loads on demand via AJAX
-        $args = array(
-            'posts_per_page' => min(WGMBR_MASONRY_INITIAL, $limit),
-            'orderby' => $orderby,
-        );
-
-        if ($has_category_filter) {
-            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Necessary to filter reviews by category, standard WordPress method
-            $args['tax_query'] = wgmbr_build_category_tax_query($category_param);
-        }
-
-        $result = wgmbr_get_all_reviews_with_query($args);
-        $reviews = $result['reviews'];
-        $has_more = (count($reviews) < $limit) && ($result['query']->found_posts > count($reviews));
-    } elseif ($has_category_filter) {
-        // Filter by category(ies)
-        $reviews = wgmbr_get_reviews_by_category($category_param, $limit, $orderby);
+    if (in_array($layout, array('grid', 'masonry', 'list'), true)) {
+        // First batch only, the next ones load on demand: the "Show more"
+        // button shows as long as reviews remain within the widget limit
+        $result = wgmbr_query_widget_reviews($settings, min((int) $settings['initial'], $limit));
+        $has_more = count($result['reviews']) < $limit && $result['found'] > count($result['reviews']);
+    } elseif ($layout === 'badge' && wgmbr_badge_opens_google($settings)) {
+        // Badge that opens the Google profile: no review on the page at all
+        $result = array('reviews' => array(), 'found' => 0);
+    } elseif ($layout === 'badge') {
+        // Badge window: its reviews are written in the page even if the
+        // window never opens, so only the first batch; "Show more" loads the rest
+        $result = wgmbr_query_widget_reviews($settings, min(WGMBR_BADGE_BATCH, $limit));
+        $has_more = count($result['reviews']) < $limit && $result['found'] > count($result['reviews']);
     } else {
-        // All reviews
-        $reviews = wgmbr_get_all_reviews(array(
-            'posts_per_page' => $limit,
-            'orderby' => $orderby
-        ));
+        // Slider: no "Show more", no total needed
+        $result = wgmbr_query_widget_reviews($settings, $limit, array(), false);
     }
 
-    // Convert show_summary to boolean
-    $show_summary = filter_var($atts['show_summary'], FILTER_VALIDATE_BOOLEAN);
-
-    // Prepare data for template (compatible format with old system)
     $data = array(
-        'error' => false,
-        'source' => 'Custom Post Type',
-        'reviews' => $reviews,
-        'total' => wgmbr_get_total_reviews_count(),
-        'average_rating' => wgmbr_get_average_rating(),
-        'show_summary' => $show_summary,  // Summary display control
-        'layout' => $layout,
+        'settings' => $settings,
+        'reviews' => $result['reviews'],
+        'summary' => wgmbr_get_rating_summary(),
         'has_more' => $has_more,
-        // Raw shortcode context, passed to the "Show more" AJAX endpoint
-        'query_context' => array(
-            'limit' => $limit,
-            'order' => $order,
-            'category' => $has_category_filter ? (string) $atts['category'] : '',
-            'category_filter' => $has_category_filter ? '1' : '0',
-        ),
+        'is_preview' => $is_preview,
     );
 
     ob_start();
     require WGMBR_PLUGIN_DIR . 'templates/reviews-display.php';
     return ob_get_clean();
 }
-add_shortcode('wgmbr_reviews', 'wgmbr_reviews_shortcode');
 
 // ============================================================================
 // FONCTIONS UTILITAIRES
 // ============================================================================
+
+/**
+ * Accessible text for a star rating ("Rated 4.5 out of 5")
+ * Used as aria-label of the .gmb-stars container (role="img"): the star
+ * spans themselves are purely visual
+ *
+ * @param float $rating Rating (0-5)
+ * @return string Plain text (escape on output)
+ */
+function wgmbr_get_rating_label($rating) {
+    $rating = (float) $rating;
+    $decimals = (floor($rating) == $rating) ? 0 : 1;
+
+    /* translators: %s: rating, e.g. "4" or "4.8" */
+    return sprintf(__('Rated %s out of 5', 'reviews-for-google-my-business'), number_format_i18n($rating, $decimals));
+}
 
 /**
  * Generate stars HTML
@@ -296,47 +287,21 @@ function wgmbr_render_stars($rating) {
 }
 
 /**
- * Render masonry grid items (card wrapped with its post ID)
- * Shared between the initial shortcode render and the "Show more" AJAX endpoint
+ * Review cards of the grid, masonry and list layouts (card wrapped with its
+ * post ID). Shared between the shortcode and the "Show more" AJAX endpoint.
  *
  * @param array $reviews Parsed review objects
- * @param int $start_index Review index of the first card (for modal templates)
+ * @param bool $is_modal Full text, no "Read more" (badge modal)
  * @return string HTML (escaped in templates/review-card.php)
  */
-function wgmbr_render_masonry_items($reviews, $start_index = 0) {
+function wgmbr_render_review_items($reviews, $is_modal = false) {
     ob_start();
 
-    foreach ($reviews as $wgmbr_i => $wgmbr_review) {
-        $wgmbr_review_index = $start_index + $wgmbr_i;
-        $wgmbr_is_modal = false;
+    foreach ($reviews as $wgmbr_review) {
+        $wgmbr_is_modal = $is_modal;
         $wgmbr_parsed_item = $wgmbr_review;
         ?>
-        <div class="gmb-masonry-item" data-post-id="<?php echo absint($wgmbr_review->post_id); ?>">
-            <?php include WGMBR_PLUGIN_DIR . 'templates/review-card.php'; ?>
-        </div>
-        <?php
-    }
-
-    return ob_get_clean();
-}
-
-/**
- * Render hidden modal templates for a set of reviews
- * Shared between the initial shortcode render and the "Show more" AJAX endpoint
- *
- * @param array $reviews Parsed review objects
- * @param int $start_index Review index of the first template
- * @return string HTML (escaped in templates/review-card.php)
- */
-function wgmbr_render_modal_templates($reviews, $start_index = 0) {
-    ob_start();
-
-    foreach ($reviews as $wgmbr_i => $wgmbr_review) {
-        $wgmbr_review_index = $start_index + $wgmbr_i;
-        $wgmbr_is_modal = true;
-        $wgmbr_parsed_item = $wgmbr_review;
-        ?>
-        <div class="gmb-modal-template" data-review-index="<?php echo absint($wgmbr_review_index); ?>">
+        <div class="gmb-review-item" data-post-id="<?php echo absint($wgmbr_review->post_id); ?>">
             <?php include WGMBR_PLUGIN_DIR . 'templates/review-card.php'; ?>
         </div>
         <?php
@@ -346,73 +311,60 @@ function wgmbr_render_modal_templates($reviews, $start_index = 0) {
 }
 
 // ============================================================================
-// AJAX: LOAD MORE REVIEWS (MASONRY)
+// AJAX: "SHOW MORE" (GRID, MASONRY, LIST, BADGE WINDOW)
 // ============================================================================
 
 /**
- * AJAX handler for the masonry "Show more" button
+ * AJAX handler for the "Show more" button
  *
  * Public read-only endpoint: it only returns already-public review content
  * (same data as the shortcode output), performs no state change and requires
  * no capability. No nonce on purpose: pages embedding the shortcode are
  * typically served from page cache longer than a nonce lifetime, which would
- * break the button. All inputs are strictly validated/sanitized instead.
+ * break the button. The filters come from the saved widget; the only inputs
+ * are the widget ID, the shortcode attributes (validated like the shortcode)
+ * and the IDs already shown.
  */
 function wgmbr_load_more_reviews_ajax() {
-    // VALIDATE: Safelist the order value
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
-    $order = isset($_POST['order']) ? sanitize_key(wp_unslash($_POST['order'])) : 'recent';
-    $orderby = ($order === 'random') ? 'rand' : 'date';
+    // phpcs:disable WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
+    $atts = array('id' => isset($_POST['widget']) ? absint(wp_unslash($_POST['widget'])) : 0);
 
-    // SANITIZE + VALIDATE: limit bounded to the plugin maximum
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
-    $limit = isset($_POST['limit']) ? absint(wp_unslash($_POST['limit'])) : WGMBR_DEFAULT_REVIEW_LIMIT;
-    $limit = max(1, min($limit, WGMBR_DEFAULT_REVIEW_LIMIT));
+    foreach (array('limit', 'order', 'category', 'show_summary') as $key) {
+        if (isset($_POST['atts'][$key]) && is_scalar($_POST['atts'][$key])) {
+            $atts[$key] = sanitize_text_field(wp_unslash($_POST['atts'][$key]));
+        }
+    }
 
     // SANITIZE: IDs of reviews already displayed (positive integers only)
     $exclude = array();
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
     if (isset($_POST['exclude']) && is_array($_POST['exclude'])) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
-        $exclude = array_filter(array_map('absint', wp_unslash($_POST['exclude'])));
+        $exclude = array_values(array_filter(array_map('absint', wp_unslash($_POST['exclude']))));
+    }
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+    $settings = wgmbr_resolve_widget_settings($atts);
+    if ($settings === null) {
+        wp_send_json_error(array('message' => 'Unknown widget'), 404);
     }
 
+    $limit = (int) $settings['limit'];
     $shown = count($exclude);
 
-    // VALIDATE: never serve more than the shortcode limit
+    // VALIDATE: never serve more than the widget limit
     if ($shown >= $limit) {
-        wp_send_json_success(array('html' => '', 'modals' => '', 'has_more' => false));
+        wp_send_json_success(array('html' => '', 'has_more' => false));
     }
 
-    $batch = min(WGMBR_MASONRY_BATCH, $limit - $shown);
+    // The badge window loads fixed batches of full reviews (no "Read more")
+    $is_badge = ($settings['layout'] === 'badge');
+    $batch = $is_badge ? WGMBR_BADGE_BATCH : (int) $settings['initial'];
 
-    $args = array(
-        'posts_per_page' => $batch,
-        'orderby' => $orderby,
-        'post__not_in' => $exclude,
-    );
-
-    // SANITIZE: category filter (same semantics as the shortcode attribute)
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
-    $category_filter = isset($_POST['category_filter']) && sanitize_key(wp_unslash($_POST['category_filter'])) === '1';
-    if ($category_filter) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
-        $category_raw = isset($_POST['category']) ? sanitize_text_field(wp_unslash($_POST['category'])) : '';
-        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Necessary to filter reviews by category, standard WordPress method
-        $args['tax_query'] = wgmbr_build_category_tax_query(wgmbr_parse_category_param($category_raw));
-    }
-
-    $result = wgmbr_get_all_reviews_with_query($args);
-    $reviews = $result['reviews'];
-    $fetched = count($reviews);
-
-    // Modal template indexes continue after the cards already on the page
-    $has_more = ($shown + $fetched) < $limit && $result['query']->found_posts > $fetched;
+    $result = wgmbr_query_widget_reviews($settings, min($batch, $limit - $shown), $exclude);
+    $fetched = count($result['reviews']);
 
     wp_send_json_success(array(
-        'html' => wgmbr_render_masonry_items($reviews, $shown),
-        'modals' => wgmbr_render_modal_templates($reviews, $shown),
-        'has_more' => $has_more,
+        'html' => wgmbr_render_review_items($result['reviews'], $is_badge),
+        'has_more' => ($shown + $fetched) < $limit && $result['found'] > $fetched,
     ));
 }
 

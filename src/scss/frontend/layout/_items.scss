@@ -1,0 +1,140 @@
+// Grid, masonry and list layouts — pure CSS, no JS involved (show-more.js
+// only appends cards). Columns follow the width of the widget itself
+// (container queries on .gmb-reviews-container), set per widget with
+// --gmb-columns, --gmb-columns-tablet and --gmb-columns-mobile.
+$gmb-container-tablet: 600px;
+$gmb-container-desktop: 900px;
+
+.gmb-reviews-items-wrapper {
+  width: 100%;
+  margin-bottom: 32px;
+}
+
+.gmb-reviews-items {
+  width: 100%;
+}
+
+.gmb-review-item .gmb-review-card {
+  width: 100%;
+}
+
+// Grid: rows of equal height
+.gmb-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--gmb-columns-mobile, 1), minmax(0, 1fr));
+  gap: 24px;
+
+  @container gmb-widget (min-width: #{$gmb-container-tablet}) {
+    grid-template-columns: repeat(var(--gmb-columns-tablet, 2), minmax(0, 1fr));
+  }
+
+  @container gmb-widget (min-width: #{$gmb-container-desktop}) {
+    grid-template-columns: repeat(var(--gmb-columns, 3), minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .gmb-review-item {
+    display: flex;
+  }
+}
+
+// Masonry: CSS columns, each card keeps its height
+.gmb-reviews-masonry {
+  columns: var(--gmb-columns-mobile, 1);
+  column-gap: 24px;
+
+  @container gmb-widget (min-width: #{$gmb-container-tablet}) {
+    columns: var(--gmb-columns-tablet, 2);
+  }
+
+  @container gmb-widget (min-width: #{$gmb-container-desktop}) {
+    columns: var(--gmb-columns, 3);
+    column-gap: 32px;
+  }
+
+  .gmb-review-item {
+    // Keep each card in one piece inside the CSS columns:
+    // inline-block is required, Chrome can still split block items
+    // despite break-inside: avoid
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 24px;
+
+    @container gmb-widget (min-width: #{$gmb-container-desktop}) {
+      margin-bottom: 32px;
+    }
+  }
+}
+
+// List: one review per row, readable line length
+.gmb-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+// Entrance animation for cards appended by the "Show more" button:
+// fade in + slight upward slide, staggered per card (delay set inline
+// by show-more.js). Opacity/transform only, GPU-friendly.
+@keyframes wgmbr-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gmb-review-item.is-appearing {
+  animation: wgmbr-card-in 0.45s ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+// "Show more" button
+.gmb-show-more-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.gmb-show-more-btn {
+  padding: 12px 28px;
+  border: 1.5px solid var(--gmb-color-show-more);
+  border-radius: var(--gmb-radius-button);
+  background-color: transparent;
+  color: var(--gmb-color-show-more);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  // Border and text keep their color, the button fills with the same
+  // color at 20% opacity
+  &:hover:not(:disabled),
+  &:focus:not(:disabled) {
+    background-color: color-mix(in srgb, var(--gmb-color-show-more) 20%, transparent);
+  }
+
+  // Loading state (aria-busy keeps keyboard focus, unlike disabled)
+  &:disabled,
+  &[aria-busy="true"] {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gmb-color-show-more);
+    outline-offset: 3px;
+  }
+}

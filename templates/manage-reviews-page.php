@@ -64,9 +64,15 @@ if (!defined('ABSPATH')) {
                         ?>
                     </h2>
 
-                    <button type="button" class="button button-primary" onclick="wgmbr_syncReviewsFromAPI()">
-                        <?php esc_html_e('Sync Reviews from API', 'reviews-for-google-my-business'); ?>
-                    </button>
+                    <div class="gmb-sync-actions">
+                        <?php $wgmbr_last_sync = wgmbr_get_last_sync_label(); ?>
+                        <?php if ($wgmbr_last_sync !== ''): ?>
+                            <span class="description gmb-sync-info"><?php echo esc_html($wgmbr_last_sync); ?></span>
+                        <?php endif; ?>
+                        <button type="button" class="button button-primary" onclick="wgmbr_syncReviewsFromAPI()">
+                            <?php esc_html_e('Sync Reviews from API', 'reviews-for-google-my-business'); ?>
+                        </button>
+                    </div>
                 </div>
                 <div id="sync-result"></div>
             </div>
@@ -98,13 +104,15 @@ if (!defined('ABSPATH')) {
                                      alt="<?php echo esc_attr($wgmbr_parsed->name); ?>">
                             <?php else: ?>
                                 <div class="profil-letters">
-                                    <?php echo esc_html(substr($wgmbr_parsed->name, 0, 1)); ?>
+                                    <?php echo esc_html(wgmbr_get_initial($wgmbr_parsed->name)); ?>
                                 </div>
                             <?php endif; ?>
                         </td>
                         <td><strong><?php echo esc_html($wgmbr_parsed->name); ?></strong></td>
                         <td>
-                            <?php echo esc_html(str_repeat('★', $wgmbr_parsed->rating)); ?>
+                            <div class="gmb-stars" role="img" aria-label="<?php echo esc_attr(wgmbr_get_rating_label($wgmbr_parsed->rating)); ?>">
+                                <?php echo wp_kses_post(wgmbr_render_stars($wgmbr_parsed->rating)); ?>
+                            </div>
                         </td>
                         <td>
                             <?php echo esc_html(date_i18n('d/m/Y', $wgmbr_parsed->date)); ?>
@@ -121,8 +129,14 @@ if (!defined('ABSPATH')) {
                         <td>
                             <div class="gmb-categories-checkboxes"
                                  data-post-id="<?php echo esc_attr($wgmbr_parsed->post_id); ?>">
-                                <?php if (!empty($categories) && !is_wp_error($categories)): ?>
-                                    <?php foreach ($categories as $cat): ?>
+                                <?php if (!empty($categories) && !is_wp_error($categories)):
+                                    // Ticked categories first: visible without scrolling the box
+                                    $wgmbr_row_categories = $categories;
+                                    usort($wgmbr_row_categories, function ($a, $b) use ($wgmbr_parsed) {
+                                        return (int) in_array($b->term_id, $wgmbr_parsed->category_ids) - (int) in_array($a->term_id, $wgmbr_parsed->category_ids);
+                                    });
+                                    ?>
+                                    <?php foreach ($wgmbr_row_categories as $cat): ?>
                                         <label class="gmb-category-checkbox">
                                             <input type="checkbox"
                                                    name="category_ids[]"

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Reviews for Google My Business
  * Description: Display your Google My Business reviews on your website for free. Improve your credibility and gain trust. Category system, full customization, and flexible shortcode.
- * Version: 1.1.2
+ * Version: 1.3.0
  * Requires at least: 6.8
  * Requires PHP: 8.0
  * Author: Wolvesart
@@ -19,13 +19,14 @@ if (!defined('ABSPATH')) {
 
 // Define plugin constants
 // Using WGMBR prefix (5+ characters) for WordPress.org compliance
-define('WGMBR_VERSION', '1.1.2');
+define('WGMBR_VERSION', '1.3.0');
 define('WGMBR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WGMBR_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WGMBR_PLUGIN_BASENAME', plugin_basename(__FILE__));
 
 // Admin page slugs (using wgmbr- prefix for compliance)
 define('WGMBR_MANAGE_PAGE_SLUG', 'wgmbr-manage-reviews');
+define('WGMBR_WIDGETS_PAGE_SLUG', 'wgmbr-widgets');
 define('WGMBR_SETTINGS_PAGE_SLUG', 'wgmbr-settings');
 define('WGMBR_CATEGORIES_PAGE_SLUG', 'wgmbr-categories');
 
@@ -45,9 +46,8 @@ define('WGMBR_ADMIN_REVIEWS_PER_PAGE', 20);
 
 // Layouts
 define('WGMBR_DEFAULT_LAYOUT', 'slider');
-define('WGMBR_ALLOWED_LAYOUTS', array('slider', 'masonry'));
-define('WGMBR_MASONRY_INITIAL', 9);
-define('WGMBR_MASONRY_BATCH', 9);
+define('WGMBR_MASONRY_INITIAL', 9); // "Show more" first batch of the 1.2 masonry (default widget)
+define('WGMBR_BADGE_BATCH', 6); // Reviews per batch in the badge window ("Show more")
 
 // Cache durations
 define('WGMBR_CACHE_DURATION', HOUR_IN_SECONDS);
@@ -95,8 +95,12 @@ class WGMBR_Plugin {
         require_once WGMBR_PLUGIN_DIR . 'includes/config.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/post-types.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/api.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/sync.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/setup.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/widgets.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/shortcode.php';
         require_once WGMBR_PLUGIN_DIR . 'includes/admin.php';
+        require_once WGMBR_PLUGIN_DIR . 'includes/admin-widgets.php';
     }
 
     // Initializes WordPress hooks
@@ -164,11 +168,15 @@ class WGMBR_Plugin {
         wgmbr_register_review_post_type();
         wgmbr_register_category_taxonomy();
 
+        // Automatic synchronization (WP-Cron)
+        wgmbr_schedule_sync();
+
         flush_rewrite_rules();
     }
 
     // Actions when deactivating the plugin
     public function deactivate() {
+        wgmbr_unschedule_all();
         flush_rewrite_rules();
     }
 

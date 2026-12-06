@@ -1,19 +1,23 @@
-// Masonry layout script — "Show more" AJAX loading.
-// The masonry grid itself is pure CSS (multi-column); this script only appends
-// new cards and their modal templates on demand.
+// "Show more" button of the grid, masonry and list layouts, and of the badge
+// window (AJAX loading).
+// The layouts themselves are pure CSS; this script only appends new cards on
+// demand (the review modal copies the card itself, see app.js). Each widget
+// of the page has its own instance.
 //
 // The next batch is prefetched in the background: an admin-ajax request pays
 // the full WordPress bootstrap cost, so we pay it while the visitor reads the
 // first cards instead of when they click — the click then feels instant.
+// Only on intent, though (button close to the screen, hovered or focused):
+// the request bypasses page caching, it must not run for every page view.
 
-document.addEventListener('DOMContentLoaded', function() {
-    const grid = document.querySelector('.gmb-reviews-masonry');
-    const showMoreBtn = document.querySelector('.gmb-show-more-btn');
+// options.inModal: the badge window, created by app.js each time it opens.
+// The visitor opened it to read: prefetch right away, no observer or timer
+// (they would keep running after the window closes).
+function initShowMore(grid, options = {}) {
+    const showMoreWrapper = grid.parentNode.querySelector('.gmb-show-more-wrapper');
+    const showMoreBtn = showMoreWrapper ? showMoreWrapper.querySelector('.gmb-show-more-btn') : null;
 
-    if (!grid || !showMoreBtn) return;
-
-    const showMoreWrapper = showMoreBtn.closest('.gmb-show-more-wrapper');
-    const modalTemplates = document.getElementById('gmb-modal-templates');
+    if (!showMoreBtn) return;
     const originalLabel = showMoreBtn.textContent;
 
     let nextBatch = null; // prefetched data, ready to append
@@ -22,15 +26,19 @@ document.addEventListener('DOMContentLoaded', function() {
     function requestBatch() {
         // IDs of the reviews already displayed, so the server excludes them
         // (works for both "recent" and "random" orders, no duplicates)
-        const shownIds = Array.from(grid.querySelectorAll('.gmb-masonry-item[data-post-id]'))
+        const shownIds = Array.from(grid.querySelectorAll('.gmb-review-item[data-post-id]'))
             .map(item => item.getAttribute('data-post-id'));
 
+        // The server reads the filters from the saved widget; the shortcode
+        // attributes (limit, category…) are sent back as they were written
         const formData = new FormData();
         formData.append('action', 'wgmbr_load_more_reviews');
-        formData.append('order', grid.dataset.order || 'recent');
-        formData.append('limit', grid.dataset.limit || '');
-        formData.append('category', grid.dataset.category || '');
-        formData.append('category_filter', grid.dataset.categoryFilter || '0');
+        formData.append('widget', grid.dataset.widget || '0');
+        let atts = {};
+        try {
+            atts = JSON.parse(grid.dataset.atts || '{}');
+        } catch (e) { /* no attributes */ }
+        Object.keys(atts).forEach(key => formData.append('atts[' + key + ']', atts[key]));
         shownIds.forEach(id => formData.append('exclude[]', id));
 
         return fetch(wgmbrFront.ajaxUrl, {
@@ -61,19 +69,19 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function append(data) {
+        let firstNewItem = null;
+
         if (data.html) {
             const previousCount = grid.children.length;
             grid.insertAdjacentHTML('beforeend', data.html);
 
             // Staggered entrance animation on the appended cards only
-            Array.from(grid.children).slice(previousCount).forEach((item, i) => {
+            const newItems = Array.from(grid.children).slice(previousCount);
+            newItems.forEach((item, i) => {
                 item.style.animationDelay = (i * 60) + 'ms';
                 item.classList.add('is-appearing');
             });
-        }
-
-        if (modalTemplates && data.modals) {
-            modalTemplates.insertAdjacentHTML('beforeend', data.modals);
+            firstNewItem = newItems[0] || null;
         }
 
         // Show "Read more" buttons on newly added truncated cards
@@ -82,17 +90,24 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (data.has_more) {
-            showMoreBtn.disabled = false;
+            showMoreBtn.removeAttribute('aria-busy');
             showMoreBtn.textContent = originalLabel;
             // Warm up the following batch right away
             prefetch();
         } else if (showMoreWrapper) {
             showMoreWrapper.remove();
         }
+
+        // Keyboard and screen reader users continue reading from the first new
+        // review (the button may just have been removed, which would drop focus)
+        if (firstNewItem) {
+            firstNewItem.setAttribute('tabindex', '-1');
+            firstNewItem.focus({ preventScroll: true });
+        }
     }
 
     function fail() {
-        showMoreBtn.disabled = false;
+        showMoreBtn.removeAttribute('aria-busy');
         showMoreBtn.textContent = (window.wgmbrFront && wgmbrFront.i18n.error) || originalLabel;
 
         setTimeout(() => {
@@ -101,6 +116,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     showMoreBtn.addEventListener('click', function() {
+        // Ignore clicks while a batch is loading
+        if (showMoreBtn.getAttribute('aria-busy') === 'true') return;
+
         // Instant path: the batch is already prefetched
         if (nextBatch) {
             const data = nextBatch;
@@ -109,7 +127,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        showMoreBtn.disabled = true;
+        // aria-busy instead of disabled: a disabled button loses keyboard focus
+        showMoreBtn.setAttribute('aria-busy', 'true');
         showMoreBtn.textContent = (window.wgmbrFront && wgmbrFront.i18n.loading) || 'Loading...';
 
         // If a prefetch is in flight, wait for it instead of doubling the request
@@ -127,20 +146,37 @@ document.addEventListener('DOMContentLoaded', function() {
         source.then(append).catch(fail);
     });
 
-    // Prefetch the next batch early — whichever comes first:
-    // the reviews section approaching the viewport, or a short idle delay
-    // (safety net: IntersectionObserver needs rendering to fire). prefetch()
-    // is idempotent so both triggers can't double the request.
+    if (options.inModal) {
+        prefetch();
+        return;
+    }
+
+    // Prefetch on intent — whichever comes first: the button about to enter
+    // the screen, the pointer over it, or keyboard focus on it. prefetch() is
+    // idempotent, so several triggers can't double the request.
+    showMoreBtn.addEventListener('pointerenter', prefetch, { once: true });
+    showMoreBtn.addEventListener('focus', prefetch, { once: true });
+
     if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(function(entries) {
             if (entries.some(entry => entry.isIntersecting)) {
                 observer.disconnect();
                 prefetch();
             }
-        }, { rootMargin: '1200px 0px' });
+        }, { rootMargin: '300px 0px' });
 
-        observer.observe(showMoreWrapper || grid);
+        observer.observe(showMoreBtn);
     }
+}
 
-    setTimeout(prefetch, 3500);
+// Used by app.js for the badge window
+window.wgmbrInitShowMore = initShowMore;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Not in the admin preview: its settings are not saved yet
+    document.querySelectorAll('.gmb-reviews-items').forEach(function(grid) {
+        if (!grid.closest('[data-gmb-preview]')) {
+            initShowMore(grid);
+        }
+    });
 });

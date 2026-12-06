@@ -1517,3 +1517,89 @@ msgstr "Afficher les avis dans un ordre aléatoire"
 #~ msgstr ""
 #~ "Retournez sur <a href=\"https://console.cloud.google.com/\" "
 #~ "target=\"_blank\">Google Cloud Console</a>."
+
+msgid "A synchronization is already running. Please try again in a few minutes."
+msgstr "Une synchronisation est déjà en cours. Réessayez dans quelques minutes."
+
+msgid "Unable to get a valid Google access token. Please reconnect your Google account."
+msgstr "Impossible d'obtenir un jeton d'accès Google valide. Reconnectez votre compte Google."
+
+msgid "automatic"
+msgstr "automatique"
+
+msgid "manual"
+msgstr "manuelle"
+
+#, php-format
+msgid "Last synchronization %1$s ago (%2$s) failed: %3$s"
+msgstr "La dernière synchronisation, il y a %1$s (%2$s), a échoué : %3$s"
+
+#, php-format
+msgid "Last synchronization %1$s ago (%2$s): %3$d new, %4$d updated, %5$d removed"
+msgstr "Dernière synchronisation il y a %1$s (%2$s) : %3$d nouveaux, %4$d mis à jour, %5$d supprimés"
+
+msgid "No synchronization yet."
+msgstr "Aucune synchronisation pour l'instant."
+
+#, php-format
+msgid "Next automatic synchronization: %s"
+msgstr "Prochaine synchronisation automatique : %s"
+
+msgid "Automatic synchronization is disabled."
+msgstr "La synchronisation automatique est désactivée."
+
+#, php-format
+msgid "%1$d reviews synchronized: %2$d new, %3$d updated, %4$d removed"
+msgstr "%1$d avis synchronisés : %2$d nouveaux, %3$d mis à jour, %4$d supprimés"
+
+msgid "5. Automatic synchronization"
+msgstr "5. Synchronisation automatique"
+
+msgid "New, edited and deleted Google reviews are mirrored on your site automatically. Job titles and categories you assigned are kept."
+msgstr "Les avis Google nouveaux, modifiés ou supprimés sont répercutés automatiquement sur votre site. Les métiers et catégories que vous avez attribués sont conservés."
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "Twice a day"
+msgstr "Deux fois par jour"
+
+msgid "Once a day (recommended)"
+msgstr "Une fois par jour (recommandé)"
+
+msgid "Once a week"
+msgstr "Une fois par semaine"
+
+msgid "Disabled (manual sync only)"
+msgstr "Désactivée (synchronisation manuelle uniquement)"
+
+#, php-format
+msgid "Rated %s out of 5"
+msgstr "Noté %s sur 5"
+
+msgid "Previous review"
+msgstr "Avis précédent"
+
+msgid "Next review"
+msgstr "Avis suivant"
+
+msgid "Review"
+msgstr "Avis"
+
+msgid "carousel"
+msgstr "carrousel"
+
+msgid "review"
+msgstr "avis"
+
+msgid "Review {{index}} of {{slidesLength}}"
+msgstr "Avis {{index}} sur {{slidesLength}}"
+
+msgid "Go to review {{index}}"
+msgstr "Aller à l'avis {{index}}"
+
+msgid "This is the first review"
+msgstr "Ceci est le premier avis"
+
+msgid "This is the last review"
+msgstr "Ceci est le dernier avis"

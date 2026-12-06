@@ -5,44 +5,37 @@
   --gmb-color-star: #FFC83E;
   --gmb-color-text-primary: #222222;
   --gmb-color-text-resume: #222222;
-  --gmb-color-accent: #0F68DD; // Slider navigation (arrows + pagination dots)
-  --gmb-color-show-more: #0F68DD; // Masonry "Show more" button
+  --gmb-color-accent: #0F68DD; // Slider navigation, badge and modal buttons
+  --gmb-color-show-more: #0F68DD; // "Show more" button
 }
 
-// Mixin for star styles (reusable)
-@mixin star-styles {
-  .gmb-stars {
-    display: flex;
-
-    .gmb-star {
-      content: "";
-      display: inline-block;
-      mask-size: contain !important;
-      mask-repeat: no-repeat !important;
-      width: 18px;
-      height: 18px;
-      background-color: var(--gmb-color-star);
-
-      &-full {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.515.515 0 0 0 .397.29l5.361.706c.43.057.602.586.288.884l-3.922 3.723a.515.515 0 0 0-.152.467l.985 5.317a.515.515 0 0 1-.752.546l-4.753-2.58a.515.515 0 0 0-.491 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.515.515 0 0 0-.152-.467L.828 8.353a.515.515 0 0 1 .287-.884l5.36-.707a.515.515 0 0 0 .398-.288l2.329-4.88Z'/%3E%3C/svg%3E%0A");
-      }
-
-      &-half {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.667 1.3a.51.51 0 0 0-.465.293l-2.328 4.88a.515.515 0 0 1-.398.289l-5.361.707a.515.515 0 0 0-.287.884l3.922 3.722c.126.12.183.297.151.468l-.984 5.316a.515.515 0 0 0 .752.547l4.752-2.579a.517.517 0 0 1 .246-.062V1.3Z'/%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.516.516 0 0 0 .397.289l5.361.707c.43.057.602.586.288.884l-3.922 3.722a.516.516 0 0 0-.152.468l.985 5.317a.515.515 0 0 1-.68.579l-.072-.034-4.752-2.579a.516.516 0 0 0-.492 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.516.516 0 0 0-.107-.42l-.044-.048L.828 8.353a.515.515 0 0 1 .287-.884l5.361-.707a.514.514 0 0 0 .365-.232l.033-.057 2.328-4.88Zm-1.426 5.31c-.22.463-.662.783-1.17.85l-4.353.573 3.185 3.024c.372.353.54.87.446 1.375l-.8 4.316 3.86-2.094.173-.08c.412-.16.878-.134 1.272.08l3.859 2.094-.8-4.316a1.515 1.515 0 0 1 .447-1.375l3.184-3.024-4.352-.573a1.516 1.516 0 0 1-1.17-.85l-1.89-3.962-1.891 3.963Z'/%3E%3C/svg%3E%0A");
-      }
-
-      &-empty {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.516.516 0 0 0 .397.289l5.361.707c.43.057.602.586.288.884l-3.922 3.722a.516.516 0 0 0-.152.468l.985 5.317a.515.515 0 0 1-.68.579l-.072-.034-4.752-2.579a.516.516 0 0 0-.492 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.516.516 0 0 0-.107-.42l-.044-.048L.828 8.353a.515.515 0 0 1 .287-.884l5.361-.707a.514.514 0 0 0 .365-.232l.033-.057 2.328-4.88Zm-1.426 5.31c-.22.463-.662.783-1.17.85l-4.353.573 3.185 3.024c.372.353.54.87.446 1.375l-.8 4.316 3.86-2.094.173-.08c.412-.16.878-.134 1.272.08l3.859 2.094-.8-4.316a1.515 1.515 0 0 1 .447-1.375l3.184-3.024-4.352-.573a1.516 1.516 0 0 1-1.17-.85l-1.89-3.962-1.891 3.963Z'/%3E%3C/svg%3E%0A");
-      }
-    }
-  }
+// Corner radii derived from the one setting (--gmb-radius-card, R). Declared
+// on each element that receives the widget's inline variables (the modal gets
+// a copy, see app.js): a custom property using var() is resolved where it is
+// declared, so :root would freeze the default R.
+// - buttons: R (the browser caps it to a pill on short buttons)
+// - badge window: concentric with its cards, 24px away from its edge, so
+//   R + 24px, at most 48px. min() with R × 1000 keeps 0 at 0.
+.gmb-reviews-container,
+.gmb-review-modal {
+  --gmb-radius-button: var(--gmb-radius-card);
+  --gmb-radius-window: min(calc(var(--gmb-radius-card) * 1000), calc(var(--gmb-radius-card) + 24px), 48px);
 }
 
+// Each widget is a size container: its columns follow its own width (a
+// widget in a narrow column gets fewer columns, see layout/_items.scss)
 .gmb-reviews-container {
+  container: gmb-widget / inline-size;
+  // A size container has no content width: in a parent that shrinks to its
+  // content (e.g. a centered Elementor column) it would collapse to 0. Claim
+  // the maximum width instead, the parent then gives all the room it has.
+  contain-intrinsic-inline-size: 1728px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 56px;
+  width: 100%;
   max-width: 1728px;
   user-select: none;
 }
@@ -106,7 +99,7 @@
     background-repeat: no-repeat !important;
     width: 24px;
     height: 24px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='25' fill='none' viewBox='0 0 25 25'%3E%3Cg class='flat-color-icons:google'%3E%3Cpath fill='%23FFC107' d='M22.472 10.926h-.805v-.041h-9v4h5.651a5.998 5.998 0 0 1-11.651-2 6 6 0 0 1 6-6c1.53 0 2.92.577 3.98 1.52l2.829-2.83a9.954 9.954 0 0 0-6.81-2.69c-5.522 0-10 4.477-10 10 0 5.522 4.478 10 10 10 5.523 0 10-4.478 10-10 0-.67-.068-1.325-.194-1.959Z' class='Vector'/%3E%3Cpath fill='%23FF3D00' d='m3.82 8.23 3.285 2.41a5.997 5.997 0 0 1 5.562-3.755c1.53 0 2.92.577 3.98 1.52l2.829-2.83a9.954 9.954 0 0 0-6.81-2.69A9.994 9.994 0 0 0 3.82 8.23Z' class='Vector'/%3E%3Cpath fill='%234CAF50' d='M12.667 22.885c2.583 0 4.93-.989 6.704-2.596l-3.095-2.62a5.95 5.95 0 0 1-3.61 1.216 5.997 5.997 0 0 1-5.64-3.973l-3.262 2.512c1.655 3.239 5.016 5.46 8.903 5.46Z' class='Vector'/%3E%3Cpath fill='%231976D2' d='M22.472 10.926h-.805v-.041h-9v4h5.651a6.02 6.02 0 0 1-2.043 2.785h.001l3.095 2.618c-.219.2 3.296-2.403 3.296-7.403 0-.67-.07-1.325-.195-1.959Z' class='Vector'/%3E%3C/g%3E%3C/svg%3E%0A");
+    background-image: $gmb-google-logo;
   }
 }
 
@@ -116,25 +109,45 @@
   gap: 1.5rem;
   align-items: center;
 
-  .gmb-review-avatar, gmb-review-avatar-placeholder {
+  .gmb-review-avatar, .gmb-review-avatar-placeholder {
+    flex: none;
     width: 3.375rem;
     height: 3.375rem;
+  }
+
+  // Reviewer without a photo: their initial in a circle
+  .gmb-review-avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 600;
+    color: #fff;
+    background-color: var(--gmb-color-accent);
   }
 
   .gmb-review-author-info {
     display: flex;
     flex-direction: column;
 
+    gap: 2px;
+
+    // Same scale as the review text: the name at the same size but bolder,
+    // the job title one step smaller and lighter
     .gmb-author-name {
-      font-weight: 500;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
       color: var(--gmb-color-text-primary);
     }
 
     .gmb-author-job {
-      font-size: 1.1rem;
-      line-height: 104%;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.4;
       margin: 0;
       color: var(--gmb-color-text-primary);
+      opacity: 0.7;
     }
   }
 }
@@ -146,6 +159,7 @@
 
   p {
     margin: 0;
+    font-size: 1rem;
     line-height: 1.6;
     color: var(--gmb-color-text-primary);
   }
@@ -195,4 +209,22 @@
   &:hover, &:focus {
     background-color: transparent;
   }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+// Text for screen readers only (e.g. the reviewer name after "Read more")
+.gmb-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

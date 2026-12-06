@@ -1,6 +1,7 @@
-// Common frontend script: review modal + "Read more" detection.
-// Layout-specific behavior lives in slider.js (Swiper) and masonry.js (AJAX
-// "Show more"), loaded conditionally depending on the active layout.
+// Common frontend script: review modal (cards and badge) + "Read more"
+// detection. Layout-specific behavior lives in slider.js (Swiper) and
+// show-more.js (AJAX "Show more" of grid, masonry and list), loaded only for
+// the layouts of the page.
 
 document.addEventListener('DOMContentLoaded', function() {
     // Modal functionality for GMB Reviews
@@ -31,39 +32,114 @@ function initGMBReviewModal() {
     const modalBody = modal ? modal.querySelector('.gmb-modal-body') : null;
     const closeBtn = modal ? modal.querySelector('.gmb-modal-close') : null;
     const overlay = modal ? modal.querySelector('.gmb-modal-overlay') : null;
-    const modalTemplates = document.getElementById('gmb-modal-templates');
 
-    if (!modal || !modalBody || !modalTemplates) return;
+    if (!modal || !modalBody) return;
 
-    // Function to open modal
-    function openModal(reviewIndex) {
-        // Get the corresponding pre-rendered template
-        const template = modalTemplates.querySelector(`[data-review-index="${reviewIndex}"]`);
-        if (!template) return;
+    const dialog = modal.querySelector('[role="dialog"]') || modal;
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-        // Clone template content into modal
-        modalBody.innerHTML = template.innerHTML;
+    // Element that opened the modal, focused again on close
+    let opener = null;
+
+    // Function to open modal, from a card's "Read more" or from a badge
+    function openModal(trigger) {
+        let content;
+
+        if (trigger.hasAttribute('data-gmb-badge')) {
+            // Badge: the reviews of the widget, rendered in an inert <template>
+            const template = trigger.parentNode.querySelector('.gmb-badge-template');
+            if (!template) return;
+            content = template.content.cloneNode(true);
+        } else {
+            // The review is not rendered twice in the page: the modal shows a
+            // copy of the card, with the full text and without the card-only controls
+            const card = trigger.closest('.gmb-review-card');
+            if (!card) return;
+            content = card.cloneNode(true);
+            content.classList.add('is-modal');
+            content.querySelectorAll('.gmb-review-source, .gmb-read-more-btn').forEach(el => el.remove());
+        }
+
+        modal.classList.toggle('is-list', trigger.hasAttribute('data-gmb-badge'));
+        modalBody.replaceChildren(content);
+        modalBody.scrollTop = 0;
+
+        // Badge window: "Show more" (show-more.js), not in the admin preview
+        // whose settings are not saved yet
+        const list = modalBody.querySelector('.gmb-badge-modal-list');
+        if (list && typeof window.wgmbrInitShowMore === 'function' && !trigger.closest('[data-gmb-preview]')) {
+            window.wgmbrInitShowMore(list, { inModal: true });
+        }
+
+        // Each widget has its own colors (CSS custom properties on its
+        // container): the modal, outside of it, takes the same ones
+        const container = trigger.closest('.gmb-reviews-container');
+        modal.setAttribute('style', container ? (container.getAttribute('style') || '') : '');
+
+        // Name the dialog after the review ("Review by …") for screen readers
+        if (trigger.dataset.modalLabel) {
+            dialog.setAttribute('aria-label', trigger.dataset.modalLabel);
+        }
+
+        opener = trigger;
 
         // Show modal
         modal.classList.add('is-active');
         document.body.style.overflow = 'hidden';
+
+        // Move keyboard focus into the dialog
+        if (closeBtn) {
+            closeBtn.focus();
+        } else {
+            dialog.focus();
+        }
     }
 
     // Function to close modal
     function closeModal() {
+        if (!modal.classList.contains('is-active')) return;
+
         modal.classList.remove('is-active');
         document.body.style.overflow = '';
+
+        // Give focus back to the "Read more" button that opened the modal
+        if (opener && document.contains(opener)) {
+            opener.focus();
+        }
+        opener = null;
     }
 
-    // Event delegation for "Read more" buttons, so cards appended later
-    // (masonry "Show more") work without rebinding
+    // Keep Tab / Shift+Tab inside the open dialog (focus trap)
+    function trapFocus(e) {
+        const focusables = Array.from(dialog.querySelectorAll(focusableSelector))
+            .filter(el => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
+
+    // Event delegation for "Read more" buttons and badges, so cards appended
+    // later ("Show more", admin preview) work without rebinding
     document.addEventListener('click', function(e) {
-        const button = e.target.closest('.gmb-read-more-btn');
+        const button = e.target.closest('.gmb-read-more-btn, [data-gmb-badge]');
         if (!button) return;
 
         e.preventDefault();
-        const reviewIndex = parseInt(button.getAttribute('data-review-index'));
-        openModal(reviewIndex);
+        openModal(button);
     });
 
     // Event listener for close button
@@ -76,10 +152,14 @@ function initGMBReviewModal() {
         overlay.addEventListener('click', closeModal);
     }
 
-    // Close modal with Escape key
+    // Keyboard: Escape closes, Tab stays inside the dialog
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-active')) {
+        if (!modal.classList.contains('is-active')) return;
+
+        if (e.key === 'Escape') {
             closeModal();
+        } else if (e.key === 'Tab') {
+            trapFocus(e);
         }
     });
 }

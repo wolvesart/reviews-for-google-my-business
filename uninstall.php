@@ -41,6 +41,18 @@ $wgmbr_options = array(
     'wgmbr_color_show_more',
     'wgmbr_radius_card',
     'wgmbr_layout',
+    // Synchronization
+    'wgmbr_sync_frequency',
+    'wgmbr_last_sync',
+    'wgmbr_google_stats',
+    'wgmbr_locations_cache_version',
+    'wgmbr_api_health',
+    'wgmbr_photos_webp',
+    // Widgets
+    'wgmbr_default_widget_id',
+    'wgmbr_default_widget_lock',
+    'wgmbr_widgets_migrated',
+    'wgmbr_location_links',
 );
 
 foreach ($wgmbr_options as $wgmbr_option) {
@@ -48,14 +60,22 @@ foreach ($wgmbr_options as $wgmbr_option) {
 }
 
 // ============================================================================
+// SCHEDULED EVENTS
+// ============================================================================
+
+wp_clear_scheduled_hook('wgmbr_cron_sync');
+wp_clear_scheduled_hook('wgmbr_cron_photos');
+
+// ============================================================================
 // TRANSIENTS
 // ============================================================================
 
-delete_transient('wgmbr_reviews_cache');
+delete_transient('wgmbr_reviews_cache'); // Removed in 1.2.0, cleanup of older installs
 delete_transient('wgmbr_avg_rating_cache');
 delete_transient('wgmbr_accounts_cache');
 delete_transient('wgmbr_oauth_state');
 delete_transient('wgmbr_last_sync_time');
+delete_transient('wgmbr_location_links_retry');
 
 // Dynamic transients (wgmbr_locations_cache_{hash}, wgmbr_email_sent_{context})
 global $wpdb;
@@ -98,6 +118,20 @@ $wgmbr_review_ids = get_posts(array(
 
 foreach ($wgmbr_review_ids as $wgmbr_review_id) {
     wp_delete_post($wgmbr_review_id, true);
+}
+
+// Delete the saved widgets (settings in post meta)
+$wgmbr_widget_ids = get_posts(array(
+    'post_type'      => 'wgmbr_widget',
+    'post_status'    => 'any',
+    'posts_per_page' => -1,
+    'fields'         => 'ids',
+));
+
+delete_metadata('user', 0, 'wgmbr_dismissed_shortcodes_notice', '', true);
+
+foreach ($wgmbr_widget_ids as $wgmbr_widget_id) {
+    wp_delete_post($wgmbr_widget_id, true);
 }
 
 // ============================================================================

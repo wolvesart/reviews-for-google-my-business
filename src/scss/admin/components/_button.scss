@@ -1,14 +1,18 @@
+// Button (Figma "btn-copy"): 10px 16px, 13px semibold, 8px between icon and text
 .button {
-  padding: 6px 16px !important;
+  padding: 10px 16px !important;
   display: flex !important;
   justify-content: center;
   align-items: center;
+  min-height: 0 !important;
   border-radius: var(--radius-md) !important;
   border: none !important;
-  font-weight: 500;
+  font-size: 13px !important;
+  font-weight: 600 !important; // WordPress sets 500 on .wp-core-ui .button
+  line-height: 18px !important;
   color: var(--color-green-800) !important;
   transition: all 200ms ease-out;
-  gap: 6px;
+  gap: 8px;
 
   .dashicons {
     color: var(--color-green-800) !important;
@@ -17,7 +21,8 @@
   &.button-primary {
     background: var(--color-green-200) !important;
 
-    &:hover {
+    &:hover,
+    &.is-copied {
       background-color: var(--color-green-100) !important;
     }
 
@@ -39,9 +44,9 @@
     }
   }
 
+  // Compact button (tables, lists)
   &.button-small {
-    line-height: inherit !important;
-    font-size: 13px !important;
+    padding: 6px 12px !important;
   }
 }
 
@@ -50,9 +55,45 @@
   color: var(--color-grey-800) !important;
 }
 
+// Icon inside a button (Figma "btn-copy"): <span class="gmb-btn-icon is-copy">
+.gmb-btn-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: no-repeat center / contain;
+
+  // State "copied": check icon
+  .button.is-copied &.is-copy {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 9L6.91667 12L12 4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E");
+  }
+
+  &.is-copy {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7.33333 6H13.3333C14.0697 6 14.6667 6.59695 14.6667 7.33333V13.3333C14.6667 14.0697 14.0697 14.6667 13.3333 14.6667H7.33333C6.59695 14.6667 6 14.0697 6 13.3333V7.33333C6 6.59695 6.59695 6 7.33333 6Z' stroke-width='1.33333' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3Cpath d='M3.33333 10H2.66667C2.31304 10 1.97391 9.85952 1.72386 9.60948C1.47381 9.35943 1.33333 9.02029 1.33333 8.66667V2.66667C1.33333 2.31304 1.47381 1.97391 1.72386 1.72386C1.97391 1.47381 2.31304 1.33333 2.66667 1.33333H8.66667C9.02029 1.33333 9.35943 1.47381 9.60948 1.72386C9.85952 1.97391 10 2.31304 10 2.66667V3.33333' stroke-width='1.33333' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E");
+  }
+}
+
 .button-wrapper {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 24px;
+}
+// Save button of the widget editor: the state is shown in the button, like
+// the Copy button ("Saving…", then "Saved" with a check)
+.gmb-btn-icon.is-save {
+  display: none;
+
+  .button.is-saved & {
+    display: block;
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 9L6.91667 12L12 4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke='%23073034'/%3E%3C/svg%3E");
+  }
+}
+
+.button.button-primary.is-saved {
+  background-color: var(--color-green-100) !important;
+}
+
+.button.button-primary.is-save-error {
+  background-color: var(--color-danger-50) !important;
+  color: var(--color-danger-700) !important;
 }

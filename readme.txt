@@ -3,7 +3,7 @@ Contributors: @fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
 Tested up to: 7.0
-Stable tag: 1.1.2
+Stable tag: 1.3.0
 Requires PHP: 8.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,7 +18,7 @@ Unlike other plugins that limit you to 5-10 reviews or hide features behind payw
 
 **Before start**
 
-To operate you will need to follow instructions on the tab "Documentation". There you'll find the steps to configure access to reviews for your business listing. You'll also need Google validation (which can take 1-3 business days) before you can use the API.
+Follow the guide in the plugin's "Documentation" tab to give the plugin access to your reviews: about 20 minutes of work. Google must also approve your API access request, which takes up to 14 days, and your Business Profile must have been verified for more than 60 days. A checklist ticks itself as you progress, and a ready-to-use prompt lets an AI assistant that can act in your browser do the Google Cloud steps with you.
 
 = Why choose this plugin? =
 
@@ -28,19 +28,21 @@ To operate you will need to follow instructions on the tab "Documentation". Ther
 * **Category System** - Organize reviews by service type (Training, Coaching, Design, etc.)
 * **Advanced Customization** - Colors, borders, stars, layouts - fully customizable
 * **OAuth 2.0 Security** - Enterprise-grade secure authentication
-* **SEO Optimized** - Schema.org markup ready for better search rankings
+* **Accessible** - Usable with a keyboard and a screen reader
 * **No External Dependencies** - Reviews stored locally on your server
-* **Lightning Fast** - Optimized code with 1-hour smart caching
+* **Lightning Fast** - Reviews are displayed from your database: a page view never calls Google
 
 = Key features =
 
 **Display & Layout:**
 
-* Two layouts: responsive slider or Masonry grid
+* Saved widgets: each one has its own reviews, layout and style, and its own shortcode
+* Five layouts: grid, masonry, slider, list and a Google rating badge
+* Columns on desktop and on mobile, "Show more" button
 * Beautiful card design with customizable colors
 * Author photos (automatically downloaded and stored locally)
 * "Read more" button for long reviews
-* Average rating summary with total review count
+* Average rating summary with total review count, optionally with the Google logo (same look as the badge)
 
 **Organization:**
 
@@ -52,14 +54,14 @@ To operate you will need to follow instructions on the tab "Documentation". Ther
 **Customization:**
 
 * Customize all colors (cards, stars, text, accents)
-* Adjustable border radius
+* One corner radius setting for cards, windows and buttons
 * Responsive design for all devices
-* No coding required - visual customization panel
+* No coding required - widget editor with a live preview (desktop and mobile)
 
 **Performance & Security:**
 
 * OAuth 2.0 secure authentication
-* 1-hour intelligent caching system
+* Automatic synchronization (once a day by default), no Google request during page views
 * Reviews stored in WordPress database
 * Encrypted API credentials
 * GDPR compliant (no visitor data sent to Google)
@@ -67,18 +69,19 @@ To operate you will need to follow instructions on the tab "Documentation". Ther
 
 = Simple shortcode usage =
 
-To display Google My Business reviews on your site, just copy the shortcode and paste the shortcode in your pages, posts or widgets directly in the text editor.
+Create a widget in **Google Reviews → Widgets**, choose its reviews, layout and style while watching the live preview, then copy its shortcode (for example `[wgmbr_reviews id="12"]`) and paste the shortcode in your pages, posts or widgets directly in the text editor.
 The shortcode will automatically transform into visible content on your site! You can place it anywhere: in a page, a post, or even in a widget area depending on your theme.
 
 = Full customization =
 
-Access the customization panel in **Google Reviews → Configuration → Customization** to personalize:
+Each widget has its own style, set in the **Style** tab of the widget editor:
 
 * Card background colors
 * Star colors
 * Text colors
-* Accent colors (navigation, buttons)
-* Border radius
+* Accent color (slider arrows and dots, badge and window buttons, initials of reviewers without a photo)
+* "Show more" button color
+* Corner radius (cards, windows and buttons)
 
 = Enterprise-grade security =
 
@@ -88,7 +91,9 @@ Access the customization panel in **Google Reviews → Configuration → Customi
 * CSRF protection with state parameters
 * Input sanitization and output escaping
 * Prepared SQL statements
-* Regular security audits
+* OAuth with PKCE, Client Secret and tokens encrypted with libsodium
+* Reviews never exposed in the REST API
+* Reviews and widgets can only be managed by administrators
 
 == External Services ==
 
@@ -105,8 +110,8 @@ This plugin connects to Google APIs to authenticate and retrieve your Google Bus
 
 **Service:** Google OAuth 2.0 Token Server
 **Domain:** oauth2.googleapis.com
-**Purpose:** Exchange authorization codes for access tokens
-**When used:** After authorization and for token refresh
+**Purpose:** Exchange authorization codes for access tokens, refresh them, and revoke access
+**When used:** After authorization, for token refresh, and when you click "Revoke access"
 **Data sent:** Authorization code, Client ID, Client Secret
 
 Google Terms of Service: https://policies.google.com/terms
@@ -116,20 +121,31 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 **Service:** Google My Business Account Management API
 **Domain:** mybusinessaccountmanagement.googleapis.com
-**Purpose:** Retrieve your Google Business Profile accounts and locations
-**When used:** During setup and when clicking "Refresh Locations"
+**Purpose:** Retrieve your Google Business Profile accounts
+**When used:** During setup, when clicking "Refresh Locations"
 **Data sent:** Access token only
 
 **Service:** Google My Business Business Information API
 **Domain:** mybusinessbusinessinformation.googleapis.com
-**Purpose:** Retrieve reviews from your business location
-**When used:** During sync (manual or automatic via hourly cache refresh)
+**Purpose:** Retrieve the list of your business locations (name and title only), then the Google Maps link and the "Write a review" link of the selected location (used by the badge)
+**When used:** During setup and when clicking "Refresh Locations"; the links at the next synchronization after a change of location, or when opening the Widgets page if they are missing
 **Data sent:** Access token, Account ID, Location ID
+
+**Service:** Google My Business API (v4)
+**Domain:** mybusiness.googleapis.com
+**Purpose:** Retrieve the reviews of your business location, its average rating and total review count
+**When used:** At each synchronization: automatic (once a day by default, configurable) or when you click "Test reviews retrieval"
+**Data sent:** Access token, Account ID, Location ID
+
+**Service:** Google user content (reviewer profile photos)
+**Domain:** googleusercontent.com, ggpht.com
+**Purpose:** Download the reviewers' profile photos once, to store them in your media library (no hotlinking)
+**When used:** In the background after a synchronization, for new or changed photos
+**Data sent:** None (plain image download)
 
 **Scopes used:**
 
 * `business.manage` - Permission to manage business information
-* `plus.business.manage` - Legacy Google+ business pages
 
 Google My Business API Terms: https://developers.google.com/my-business/content/terms-of-service
 Google APIs Terms: https://developers.google.com/terms
@@ -153,7 +169,7 @@ By using this plugin, you agree to comply with Google's Terms of Service and Pri
 2. Search for "Reviews for Google My Business"
 3. Click **Install Now** and then **Activate**
 4. Go to **Google Reviews → Configuration**
-5. Follow the setup wizard (takes approximately 5 minutes)
+5. Open the **Documentation** tab and follow the guide (about 20 minutes, plus Google's approval of your access request: up to 14 days)
 
 = Manual Installation =
 
@@ -165,15 +181,15 @@ By using this plugin, you agree to comply with Google's Terms of Service and Pri
 
 = Configuration (One-Time Setup) =
 
-**Step 1: Create Google Cloud Project (Free)**
-Detailed guide in plugin
+**Prerequisites:** a Business Profile verified for more than 60 days, showing your website, and the Google account that owns or manages it.
 
-1. Go to https://console.cloud.google.com
-2. Create a new project
-3. Configure OAuth consent screen
-4. Create OAuth 2.0 credentials
-5. Request access to "Google My Business API" (Google will review your request. This typically takes 1-3 business days, but can sometimes take longer.)
-6. Enable the Google Business Profile API
+**Step 1: Google Cloud (free) - detailed guide in the plugin**
+
+1. Create a project at https://console.cloud.google.com and note its Project number
+2. Request API access right away with the "Application for Basic API Access" form (https://support.google.com/business/contact/api_default): Google answers within 14 days
+3. Configure the consent screen and publish the app (an app left in "Testing" mode is disconnected every 7 days)
+4. Create an OAuth client (Web application) with the redirect URI shown in the plugin
+5. Once approved, enable the My Business Account Management API, My Business Business Information API and Google My Business API
 
 **Step 2: Connect the Plugin**
 
@@ -181,11 +197,12 @@ Detailed guide in plugin
 2. Click "Connect with Google"
 3. Authorize the plugin
 4. Select your business location
+5. Click "Test reviews retrieval" to import your reviews
 
 **Step 3: Display Reviews**
 
-1. Add the shortcode `[wgmbr_reviews]` to any page or post
-2. Customize colors in the Customization tab
+1. Add the shortcode `[wgmbr_reviews]` to any page or post (it shows the default widget)
+2. Customize it, or create other widgets, in **Google Reviews → Widgets**
 3. Done! Your reviews are now live
 
 **Documentation:** Available in the plugin under "Documentation" tab
@@ -202,39 +219,48 @@ Because we believe Google My Business reviews belong to YOU, not to plugin devel
 
 = How many reviews can I display? =
 
-You can display up to 100 Google My Business reviews. This is the maximum the plugin supports, and it's completely free. You can use the `limit` parameter to show fewer (e.g., `limit="20"`).
+You can display up to 100 Google My Business reviews. This is the maximum the plugin supports, and it's completely free. Choose how many in the **Number of reviews** field of a widget, or use the `limit` parameter of the shortcode (e.g., `limit="20"`).
 
 = Do I need coding skills? =
 
-No! The plugin includes a visual customization panel. However, initial setup requires creating a Google Cloud project (we provide a step-by-step guide with screenshots).
+No! The plugin includes a visual widget editor with a live preview. The initial setup requires creating a Google Cloud project: the plugin provides a step-by-step guide, a checklist that ticks itself and tells you what is missing, and a ready-to-use prompt for an AI assistant.
 
 = Why do I need to create a Google Cloud project? =
 
-Google requires OAuth 2.0 credentials to access their APIs. This is a security requirement from Google, not the plugin. The good news: Google Cloud is free for standard usage, and setup takes only 5 minutes with our guide.
+Google requires OAuth 2.0 credentials to access their APIs. This is a security requirement from Google, not the plugin. The good news: Google Cloud is free for this usage, and the setup takes about 20 minutes with our guide, plus Google's approval.
+
+= How long does Google take to approve the access? =
+
+Up to 14 days. Send the access request right after creating your Google Cloud project (step 2 of the guide) and do the other steps while waiting. The setup checklist tells you when access is granted: a quota of 0 requests per minute means "not approved yet".
+
+= Can an AI assistant do the Google setup for me? =
+
+Yes, if your assistant can act in your browser (through a browser extension). The Documentation tab contains a prompt already filled in with your website and redirect URI: copy it and give it to the assistant. You sign in to Google yourself and approve each form before it is sent; the Client Secret is never pasted in the conversation.
 
 = Are reviews updated automatically? =
 
-Yes! Reviews are cached for 1 hour for performance. After that, the plugin automatically fetches new reviews from Google. You can also manually sync anytime from the admin panel.
+Yes! The plugin synchronizes your reviews in the background once a day by default (twice a day, daily, weekly or off, in **Configuration → Automatic synchronization**). New and edited reviews are imported, and reviews deleted on Google are removed. You can also synchronize manually at any time. The automatic synchronization uses WP-Cron, which runs when your site receives visits: on a site with very little traffic, a real server cron calling wp-cron.php makes it punctual.
 
 = Can I filter reviews by category? =
 
-Yes! You can create custom categories (e.g., "Training", "Coaching", "Design") and assign reviews to them. Then filter reviews in your shortcode: `[wgmbr_reviews category="training"]`
+Yes! You can create custom categories (e.g., "Training", "Coaching", "Design") and assign reviews to them. Then choose the categories in the **Content** tab of a widget, or filter them in the shortcode: `[wgmbr_reviews category="training"]`
 
 = Can I display reviews in random order? =
 
-Yes! Add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]`. Reviews are shuffled on every page load. The default is `order="recent"` (newest first).
+Yes! Choose "Random" in the **Order** field of a widget's Content tab, or add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]`. Reviews are shuffled on every page load. The default is `order="recent"` (newest first).
 
 = Can I customize the design? =
 
-Absolutely! Go to **Google Reviews → Configuration → Customization** to customize:
+Absolutely! Open a widget in **Google Reviews → Widgets** and use its **Style** tab:
 
 * Card background color
 * Star color
 * Text colors
-* Accent colors
-* Border radius
+* Accent color
+* "Show more" button color
+* Corner radius (cards, windows and buttons)
 
-All changes apply instantly without coding.
+The preview shows every change instantly, on desktop and on mobile. Each widget has its own style.
 
 = Will this work with my theme? =
 
@@ -242,15 +268,15 @@ Yes! The plugin uses clean, modern CSS that works with any WordPress theme. The 
 
 = Does this affect my site's loading speed? =
 
-No! Reviews are cached for 1 hour and stored in your WordPress database. The slider uses optimized JavaScript (Swiper.js). Average load time impact: less than 100ms.
+No! Reviews are stored in your WordPress database and a page view never calls Google. The slider script (Swiper.js) is only loaded when the Slider layout is used.
 
-= What happens if I have less than 3 reviews? =
+= What happens if I have only one review? =
 
-The plugin automatically adapts! With 1-2 reviews, it displays them in a static layout (no slider) with proper centering. With 3+ reviews, it shows a beautiful slider.
+The plugin automatically adapts! In the Slider layout, a single review is displayed on its own, without arrows or dots. From two reviews, the slider is active. The other layouts work with any number of reviews.
 
 = Can I display reviews on multiple pages? =
 
-Yes! Use the shortcode on as many pages as you want. Each page can have different settings (limit, category, etc.).
+Yes! Use the shortcode on as many pages as you want, and create as many widgets as you need: a slider on the home page, a badge in the footer, a list of the "Training" reviews on the training page… Several widgets can share the same page.
 
 = Is this GDPR compliant? =
 
@@ -258,7 +284,7 @@ Yes! The plugin does NOT send any visitor, customer, or user data to Google. Onl
 
 = Can I translate the plugin? =
 
-Yes! The plugin is translation-ready. English and French are included. For other languages, use .po/.mo files or translation plugins like WPML or Polylang.
+Yes! Translations are managed on translate.wordpress.org: anyone can contribute to their language at https://translate.wordpress.org/projects/wp-plugins/reviews-for-google-my-business/
 
 = What if I need help? =
 
@@ -266,9 +292,97 @@ Check the **Documentation** tab in the plugin for detailed guides. For issues, v
 
 = And regarding Google quota limits? =
 
-This plugin uses a “lazy” caching system to minimize Google My Business API calls.The result: you stay far below Google’s quotas (600 requests/minute).
+Visitors never trigger a request to Google: reviews are displayed from your database. Google is only called during a synchronization (once a day by default), with a few requests each time, far below the 300 requests per minute granted to approved projects.
 
 == Changelog ==
+
+= 1.3.0 =
+
+**New Features:**
+
+* Widgets: create as many widgets as you want in the new Widgets page. Each widget has its own reviews (number, categories, order), layout and style, and its own shortcode `[wgmbr_reviews id="…"]`.
+* Widget editor with a live preview of the real widget, on desktop and on mobile.
+* Three new layouts: Grid, List and Badge. The badge shows your Google rating; on click it opens the reviews in a window (with a "Leave a review" button) or your Google profile.
+* Number of columns on desktop (1 to 4) and on mobile (1 or 2) for the grid, masonry and slider; number of reviews visible before the "Show more" button.
+* Several widgets can share a page: each slider and each "Show more" button works on its own.
+* The badge window loads 6 reviews at a time, with a "Show more" button for the next ones.
+* Option to show the Google logo in front of the rating summary, with the look of the badge.
+* The corner radius setting now also applies to the review windows and the buttons: 0 squares everything, and the badge window follows the curve of its cards.
+
+**Improvements:**
+
+* Widgets have their own menu entry: Google Reviews → Widgets.
+* The editor only shows the settings that apply to the chosen layout (for example no "Show more" color for the slider), and the accent color explains what it changes for each layout.
+* Star ratings are shown as icons in the reviews list of the admin.
+* Harmonized text sizes in the review cards (review, name and job title).
+* The "Leave a review" button of the badge window appears as soon as the link of your Google profile is known; the Widgets page fetches it if needed.
+
+**Security:**
+
+* Widgets can only be created, edited or deleted by administrators.
+
+**Compatibility:**
+
+* Your shortcodes keep working: `[wgmbr_reviews]` without id displays the default widget, created from your current layout and colors. The `limit`, `category`, `order` and `show_summary` attributes still apply and take precedence over the widget.
+* The Shortcode and Customization tabs are replaced by the Widgets page (Google Reviews → Widgets).
+
+**Performance:**
+
+* Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
+* The next "Show more" batch is only preloaded when the button is about to be used, instead of on every page view.
+* No review query for a badge that opens the Google profile, and no needless counting for the slider.
+
+= 1.2.0 - 2026-12-04 =
+
+**New Features:**
+
+* Automatic synchronization: reviews are now synchronized in the background (twice a day, daily or weekly, daily by default) using WP-Cron. Configure it in Google Reviews → Configuration → Automatic synchronization.
+* Reviews deleted on Google are now removed from your site; edited reviews are updated. Job titles and categories you assigned are kept.
+* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour).
+
+**Improvements:**
+
+* Faster synchronization: reviews unchanged on Google are skipped without any database write.
+* Reviewer photos are downloaded in small batches in the background, so large review sets no longer risk a timeout. A photo changed on Google is refreshed.
+* The rating summary now shows Google's own average rating and review count (identical to your Business Profile, including ratings left without a comment).
+* Credentials that cannot be decrypted (for example after copying the database to another site) are now reported as missing instead of "configured".
+
+**Guided setup:**
+
+* New setup checklist (Configuration and Documentation tabs) that ticks itself: credentials, Google connection, API access approved, APIs enabled, location, reviews imported, automatic synchronization.
+* Google errors are now explained: an API not enabled (with a direct link to enable it), access not approved yet (quota of 0), expired connection, Google account without access to the profile.
+* Rewritten Documentation: prerequisites (profile verified for 60+ days, website, project number), access request first since Google takes up to 14 days, app publication to avoid a disconnection every 7 days, the three APIs to enable, up-to-date troubleshooting.
+* Ready-to-use prompt for an AI assistant that can act in the browser, filled in with your website and redirect URI, with a Copy button.
+* Readme: removed the Schema.org claim (the plugin does not output structured data), documented the Google My Business API (v4) and photo downloads in External Services.
+
+**Accessibility:**
+
+* The review popup is now a real dialog for screen readers: keyboard focus moves into it, stays inside while it is open (Tab / Shift+Tab), and returns to the "Read more" button when it closes (Escape, close button or overlay).
+* "Read more" buttons tell screen reader users whose review they open.
+* Star ratings are announced as text ("Rated 4.8 out of 5") instead of a series of images.
+* Slider arrows are now real buttons, reachable with the keyboard and labelled "Previous review" / "Next review". Slides and pagination dots are labelled, and the visible review is announced when the slide changes.
+* After "Show more" (Masonry layout), keyboard focus moves to the first newly loaded review.
+* Visible focus outline on all interactive elements, and no slide or popup animation for visitors who enabled "reduce motion" in their system.
+* Reviewer photos are now decorative (the name is written right next to them), so screen readers no longer read each name twice.
+
+**Bug Fixes:**
+
+* Fixed: reviewer initials with an accent (e.g. "Élodie") were displayed as a broken character.
+* Fixed: the "API not authenticated" setup message was visible to visitors when no review was available; it is now shown to administrators only.
+* Fixed: reviews with an unspecified rating lowered the local average.
+* Fixed: refreshing the location list did not clear its cache on sites using a persistent object cache (Redis, Memcached).
+
+= 1.1.3 - 2026-12-04 =
+
+**Security:**
+
+* Reviews and review categories are no longer exposed in the WordPress REST API, and all their capabilities now require `manage_options`: authors and editors can no longer create, edit or delete reviews.
+* Client secret and OAuth tokens are now encrypted with libsodium (authenticated encryption). Existing values are migrated automatically on the next admin page load.
+* The client secret is now decrypted only when talking to Google, never on regular page loads.
+* OAuth now uses PKCE (RFC 7636) and a per-user state; the deprecated `plus.business.manage` scope was removed.
+* "Revoke access" now also revokes the authorization at Google.
+* Reviewer photos are only downloaded from Google image hosts, with a size limit and protection against requests to internal addresses.
+* Hardened: the review edit endpoint only accepts reviews, the shortcode `limit` is capped at 100, token requests have a timeout.
 
 = 1.1.2 - 2026-07-27 =
 
@@ -443,6 +557,15 @@ This plugin uses a “lazy” caching system to minimize Google My Business API 
 * Fixed review card width in slider mode
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+New Widgets page: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working. Also includes the security fixes of 1.1.3 and the automatic synchronization of 1.2.0: recommended for all users.
+
+= 1.2.0 =
+Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.
+
+= 1.1.3 =
+Security release: closes REST API access to reviews, stronger credential encryption and OAuth PKCE. Recommended for all users.
 
 = 1.1.2 =
 Fixes broken admin styling on the Configuration and Categories pages for sites running WordPress in a language other than English.

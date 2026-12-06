@@ -105,38 +105,49 @@
     color: var(--color-grey-500);
   }
 
+  // Read-only fields to copy (redirect URI, AI prompt): WordPress greys them
+  // with #F0F0F0, the plugin uses its own light grey
+  input[readonly],
+  textarea[readonly] {
+    background-color: var(--color-grey-50);
+  }
+
   // Input types
   input[type="color"] {
     border-radius: inherit;
   }
 
+  // Checkbox (Figma "Checkbox" component): grey box, green box + dark tick
+  // when checked. Replaces WordPress' blue (admin theme color) everywhere
   input[type="checkbox"] {
+    @include gmb-checkbox;
     margin: 0;
     cursor: pointer;
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    border-radius: 4px;
+    box-shadow: none;
     position: relative;
 
     &:checked {
-      background-color: var(--color-green-800);
+      @include gmb-checkbox-checked;
 
-      &:before {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        height: 18px;
-        width: 18px;
-        margin: 0;
-        filter: brightness(1.5) saturate(0%) contrast(200%);
+      // WordPress draws its own white tick
+      &::before {
+        content: none;
       }
     }
 
+    // WordPress' focus ring is blue: same ring, in the plugin's dark green
+    // (green-200 would be under 3:1 against white, too faint for a focus mark)
     &:focus {
-      border: 1px solid #8c8f94;
-      box-shadow: none !important;
+      border-color: var(--color-grey-200);
+      box-shadow: none;
+    }
+
+    &:checked:focus {
+      border-color: var(--color-green-200);
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--color-green-800);
     }
 
     &:checked + .gmb-category-label {
