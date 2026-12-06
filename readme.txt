@@ -42,7 +42,7 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 * Beautiful card design with customizable colors
 * Author photos (automatically downloaded and stored locally)
 * "Read more" button for long reviews
-* Average rating summary with total review count
+* Average rating summary with total review count, optionally with the Google logo (same look as the badge)
 
 **Organization:**
 
@@ -54,7 +54,7 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 **Customization:**
 
 * Customize all colors (cards, stars, text, accents)
-* Adjustable border radius
+* One corner radius setting for cards, windows and buttons
 * Responsive design for all devices
 * No coding required - widget editor with a live preview (desktop and mobile)
 
@@ -79,9 +79,9 @@ Each widget has its own style, set in the **Style** tab of the widget editor:
 * Card background colors
 * Star colors
 * Text colors
-* Accent color (slider, badge and window buttons)
+* Accent color (slider arrows and dots, badge and window buttons, initials of reviewers without a photo)
 * "Show more" button color
-* Border radius
+* Corner radius (cards, windows and buttons)
 
 = Enterprise-grade security =
 
@@ -93,6 +93,7 @@ Each widget has its own style, set in the **Style** tab of the widget editor:
 * Prepared SQL statements
 * OAuth with PKCE, Client Secret and tokens encrypted with libsodium
 * Reviews never exposed in the REST API
+* Reviews and widgets can only be managed by administrators
 
 == External Services ==
 
@@ -126,9 +127,9 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 **Service:** Google My Business Business Information API
 **Domain:** mybusinessbusinessinformation.googleapis.com
-**Purpose:** Retrieve the list of your business locations (name and title only)
-**When used:** During setup and when clicking "Refresh Locations"
-**Data sent:** Access token, Account ID
+**Purpose:** Retrieve the list of your business locations (name and title only), then the Google Maps link and the "Write a review" link of the selected location (used by the badge)
+**When used:** During setup and when clicking "Refresh Locations"; the links at the next synchronization after a change of location, or when opening the Widgets page if they are missing
+**Data sent:** Access token, Account ID, Location ID
 
 **Service:** Google My Business API (v4)
 **Domain:** mybusiness.googleapis.com
@@ -200,8 +201,8 @@ By using this plugin, you agree to comply with Google's Terms of Service and Pri
 
 **Step 3: Display Reviews**
 
-1. Add the shortcode `[wgmbr_reviews]` to any page or post
-2. Customize colors in the Customization tab
+1. Add the shortcode `[wgmbr_reviews]` to any page or post (it shows the default widget)
+2. Customize it, or create other widgets, in **Google Reviews → Widgets**
 3. Done! Your reviews are now live
 
 **Documentation:** Available in the plugin under "Documentation" tab
@@ -218,11 +219,11 @@ Because we believe Google My Business reviews belong to YOU, not to plugin devel
 
 = How many reviews can I display? =
 
-You can display up to 100 Google My Business reviews. This is the maximum the plugin supports, and it's completely free. You can use the `limit` parameter to show fewer (e.g., `limit="20"`).
+You can display up to 100 Google My Business reviews. This is the maximum the plugin supports, and it's completely free. Choose how many in the **Number of reviews** field of a widget, or use the `limit` parameter of the shortcode (e.g., `limit="20"`).
 
 = Do I need coding skills? =
 
-No! The plugin includes a visual customization panel. The initial setup requires creating a Google Cloud project: the plugin provides a step-by-step guide, a checklist that ticks itself and tells you what is missing, and a ready-to-use prompt for an AI assistant.
+No! The plugin includes a visual widget editor with a live preview. The initial setup requires creating a Google Cloud project: the plugin provides a step-by-step guide, a checklist that ticks itself and tells you what is missing, and a ready-to-use prompt for an AI assistant.
 
 = Why do I need to create a Google Cloud project? =
 
@@ -242,11 +243,11 @@ Yes! The plugin synchronizes your reviews in the background once a day by defaul
 
 = Can I filter reviews by category? =
 
-Yes! You can create custom categories (e.g., "Training", "Coaching", "Design") and assign reviews to them. Then filter reviews in your shortcode: `[wgmbr_reviews category="training"]`
+Yes! You can create custom categories (e.g., "Training", "Coaching", "Design") and assign reviews to them. Then choose the categories in the **Content** tab of a widget, or filter them in the shortcode: `[wgmbr_reviews category="training"]`
 
 = Can I display reviews in random order? =
 
-Yes! Add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]`. Reviews are shuffled on every page load. The default is `order="recent"` (newest first).
+Yes! Choose "Random" in the **Order** field of a widget's Content tab, or add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]`. Reviews are shuffled on every page load. The default is `order="recent"` (newest first).
 
 = Can I customize the design? =
 
@@ -256,7 +257,8 @@ Absolutely! Open a widget in **Google Reviews → Widgets** and use its **Style*
 * Star color
 * Text colors
 * Accent color
-* Border radius
+* "Show more" button color
+* Corner radius (cards, windows and buttons)
 
 The preview shows every change instantly, on desktop and on mobile. Each widget has its own style.
 
@@ -268,9 +270,9 @@ Yes! The plugin uses clean, modern CSS that works with any WordPress theme. The 
 
 No! Reviews are stored in your WordPress database and a page view never calls Google. The slider script (Swiper.js) is only loaded when the Slider layout is used.
 
-= What happens if I have less than 3 reviews? =
+= What happens if I have only one review? =
 
-The plugin automatically adapts! With 1-2 reviews, it displays them in a static layout (no slider) with proper centering. With 3+ reviews, it shows a beautiful slider.
+The plugin automatically adapts! In the Slider layout, a single review is displayed on its own, without arrows or dots. From two reviews, the slider is active. The other layouts work with any number of reviews.
 
 = Can I display reviews on multiple pages? =
 
@@ -303,6 +305,21 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Three new layouts: Grid, List and Badge. The badge shows your Google rating; on click it opens the reviews in a window (with a "Leave a review" button) or your Google profile.
 * Number of columns on desktop (1 to 4) and on mobile (1 or 2) for the grid, masonry and slider; number of reviews visible before the "Show more" button.
 * Several widgets can share a page: each slider and each "Show more" button works on its own.
+* The badge window loads 6 reviews at a time, with a "Show more" button for the next ones.
+* Option to show the Google logo in front of the rating summary, with the look of the badge.
+* The corner radius setting now also applies to the review windows and the buttons: 0 squares everything, and the badge window follows the curve of its cards.
+
+**Improvements:**
+
+* Widgets have their own menu entry: Google Reviews → Widgets.
+* The editor only shows the settings that apply to the chosen layout (for example no "Show more" color for the slider), and the accent color explains what it changes for each layout.
+* Star ratings are shown as icons in the reviews list of the admin.
+* Harmonized text sizes in the review cards (review, name and job title).
+* The "Leave a review" button of the badge window appears as soon as the link of your Google profile is known; the Widgets page fetches it if needed.
+
+**Security:**
+
+* Widgets can only be created, edited or deleted by administrators.
 
 **Compatibility:**
 
@@ -312,6 +329,8 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 **Performance:**
 
 * Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
+* The next "Show more" batch is only preloaded when the button is about to be used, instead of on every page view.
+* No review query for a badge that opens the Google profile, and no needless counting for the slider.
 
 = 1.2.0 - 2026-12-04 =
 
@@ -540,7 +559,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 == Upgrade Notice ==
 
 = 1.3.0 =
-New Widgets page: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working.
+New Widgets page: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working. Also includes the security fixes of 1.1.3 and the automatic synchronization of 1.2.0: recommended for all users.
 
 = 1.2.0 =
 Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.
