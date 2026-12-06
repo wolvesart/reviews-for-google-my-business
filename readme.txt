@@ -308,6 +308,20 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * The badge window loads 6 reviews at a time, with a "Show more" button for the next ones.
 * Option to show the Google logo in front of the rating summary, with the look of the badge.
 * The corner radius setting now also applies to the review windows and the buttons: 0 squares everything, and the badge window follows the curve of its cards.
+* Automatic synchronization: reviews are now synchronized in the background (twice a day, daily or weekly, daily by default) using WP-Cron. Configure it in Google Reviews → Configuration → Automatic synchronization.
+* Reviews deleted on Google are now removed from your site; edited reviews are updated. Job titles and categories you assigned are kept.
+* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour).
+
+**Security:**
+
+* Widgets can only be created, edited or deleted by administrators.
+* Reviews and review categories are no longer exposed in the WordPress REST API, and all their capabilities now require `manage_options`: authors and editors can no longer create, edit or delete reviews.
+* Client secret and OAuth tokens are now encrypted with libsodium (authenticated encryption). Existing values are migrated automatically on the next admin page load.
+* The client secret is now decrypted only when talking to Google, never on regular page loads.
+* OAuth now uses PKCE (RFC 7636) and a per-user state; the deprecated `plus.business.manage` scope was removed.
+* "Revoke access" now also revokes the authorization at Google.
+* Reviewer photos are only downloaded from Google image hosts, with a size limit and protection against requests to internal addresses.
+* Hardened: the review edit endpoint only accepts reviews, the shortcode `limit` is capped at 100, token requests have a timeout.
 
 **Improvements:**
 
@@ -316,32 +330,6 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Star ratings are shown as icons in the reviews list of the admin.
 * Harmonized text sizes in the review cards (review, name and job title).
 * The "Leave a review" button of the badge window appears as soon as the link of your Google profile is known; the Widgets page fetches it if needed.
-
-**Security:**
-
-* Widgets can only be created, edited or deleted by administrators.
-
-**Compatibility:**
-
-* Your shortcodes keep working: `[wgmbr_reviews]` without id displays the default widget, created from your current layout and colors. The `limit`, `category`, `order` and `show_summary` attributes still apply and take precedence over the widget.
-* The Shortcode and Customization tabs are replaced by the Widgets page (Google Reviews → Widgets).
-
-**Performance:**
-
-* Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
-* The next "Show more" batch is only preloaded when the button is about to be used, instead of on every page view.
-* No review query for a badge that opens the Google profile, and no needless counting for the slider.
-
-= 1.2.0 - 2026-12-04 =
-
-**New Features:**
-
-* Automatic synchronization: reviews are now synchronized in the background (twice a day, daily or weekly, daily by default) using WP-Cron. Configure it in Google Reviews → Configuration → Automatic synchronization.
-* Reviews deleted on Google are now removed from your site; edited reviews are updated. Job titles and categories you assigned are kept.
-* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour).
-
-**Improvements:**
-
 * Faster synchronization: reviews unchanged on Google are skipped without any database write.
 * Reviewer photos are downloaded in small batches in the background, so large review sets no longer risk a timeout. A photo changed on Google is refreshed.
 * The rating summary now shows Google's own average rating and review count (identical to your Business Profile, including ratings left without a comment).
@@ -365,6 +353,12 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Visible focus outline on all interactive elements, and no slide or popup animation for visitors who enabled "reduce motion" in their system.
 * Reviewer photos are now decorative (the name is written right next to them), so screen readers no longer read each name twice.
 
+**Performance:**
+
+* Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
+* The next "Show more" batch is only preloaded when the button is about to be used, instead of on every page view.
+* No review query for a badge that opens the Google profile, and no needless counting for the slider.
+
 **Bug Fixes:**
 
 * Fixed: reviewer initials with an accent (e.g. "Élodie") were displayed as a broken character.
@@ -372,17 +366,10 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Fixed: reviews with an unspecified rating lowered the local average.
 * Fixed: refreshing the location list did not clear its cache on sites using a persistent object cache (Redis, Memcached).
 
-= 1.1.3 - 2026-12-04 =
+**Compatibility:**
 
-**Security:**
-
-* Reviews and review categories are no longer exposed in the WordPress REST API, and all their capabilities now require `manage_options`: authors and editors can no longer create, edit or delete reviews.
-* Client secret and OAuth tokens are now encrypted with libsodium (authenticated encryption). Existing values are migrated automatically on the next admin page load.
-* The client secret is now decrypted only when talking to Google, never on regular page loads.
-* OAuth now uses PKCE (RFC 7636) and a per-user state; the deprecated `plus.business.manage` scope was removed.
-* "Revoke access" now also revokes the authorization at Google.
-* Reviewer photos are only downloaded from Google image hosts, with a size limit and protection against requests to internal addresses.
-* Hardened: the review edit endpoint only accepts reviews, the shortcode `limit` is capped at 100, token requests have a timeout.
+* Your shortcodes keep working: `[wgmbr_reviews]` without id displays the default widget, created from your current layout and colors. The `limit`, `category`, `order` and `show_summary` attributes still apply and take precedence over the widget.
+* The Shortcode and Customization tabs are replaced by the Widgets page (Google Reviews → Widgets).
 
 = 1.1.2 - 2026-07-27 =
 
@@ -559,13 +546,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 == Upgrade Notice ==
 
 = 1.3.0 =
-New Widgets page: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working. Also includes the security fixes of 1.1.3 and the automatic synchronization of 1.2.0: recommended for all users.
-
-= 1.2.0 =
-Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.
-
-= 1.1.3 =
-Security release: closes REST API access to reviews, stronger credential encryption and OAuth PKCE. Recommended for all users.
+Major update: saved widgets with five layouts and a live preview, automatic synchronization of your reviews, stronger security (REST API closed, libsodium encryption, OAuth PKCE) and full keyboard and screen reader support. Your current shortcodes keep working. Recommended for all users.
 
 = 1.1.2 =
 Fixes broken admin styling on the Configuration and Categories pages for sites running WordPress in a language other than English.
