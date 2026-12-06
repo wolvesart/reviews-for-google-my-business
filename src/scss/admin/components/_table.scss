@@ -39,6 +39,17 @@
         width: 100%;
       }
     }
+
+    @include star-styles;
+
+    .gmb-stars {
+      gap: 2px;
+
+      .gmb-star {
+        width: 16px;
+        height: 16px;
+      }
+    }
   }
 
   // Horizontal scroll on small screens

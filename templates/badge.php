@@ -3,7 +3,8 @@
  * Reviews for Google My Business - Badge layout
  *
  * The global rating; on click, the reviews open in the modal (app.js clones
- * the <template> below) or the Google Business Profile opens.
+ * the <template> below) or the Google Business Profile opens. The template
+ * holds the first batch only (WGMBR_BADGE_BATCH): "Show more" loads the rest.
  *
  * Variables: $data, $wgmbr_settings, $wgmbr_summary (see reviews-display.php)
  */
@@ -17,9 +18,7 @@ $wgmbr_rating = (float) $wgmbr_summary['average_rating'];
 $wgmbr_total = absint($wgmbr_summary['total']);
 $wgmbr_rating_text = number_format_i18n($wgmbr_rating, 1);
 
-// "Open the Google profile" needs its link (fetched by the synchronization):
-// without it, the badge opens the reviews instead
-$wgmbr_opens_google = ($wgmbr_settings['badge_click'] === 'google' && $wgmbr_links['maps'] !== '');
+$wgmbr_opens_google = wgmbr_badge_opens_google($wgmbr_settings);
 $wgmbr_tag = $wgmbr_opens_google ? 'a' : 'button';
 ?>
 
@@ -74,7 +73,7 @@ $wgmbr_tag = $wgmbr_opens_google ? 'a' : 'button';
                             <span class="gmb-badge-logo" aria-hidden="true"></span>
                         <?php endif; ?>
                         <div class="gmb-badge-body">
-                            <h2 class="gmb-badge-title"><?php esc_html_e('Google rating', 'reviews-for-google-my-business'); ?></h2>
+                            <p class="gmb-badge-title"><?php esc_html_e('Google rating', 'reviews-for-google-my-business'); ?></p>
                             <span class="gmb-badge-score">
                                 <span class="gmb-badge-number" aria-hidden="true"><?php echo esc_html($wgmbr_rating_text); ?></span>
                                 <span class="gmb-stars" role="img" aria-label="<?php echo esc_attr(wgmbr_get_rating_label($wgmbr_rating)); ?>">
@@ -98,12 +97,22 @@ $wgmbr_tag = $wgmbr_opens_google ? 'a' : 'button';
                     <?php endif; ?>
                 </div>
 
-                <div class="gmb-badge-modal-list">
+                <div class="gmb-badge-modal-list"
+                     data-widget="<?php echo absint($wgmbr_settings['widget_id']); ?>"
+                     data-atts="<?php echo esc_attr(wp_json_encode((object) $wgmbr_settings['overrides'])); ?>">
                     <?php
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML built from templates/review-card.php where every value is escaped
                     echo wgmbr_render_review_items($data['reviews'], true);
                     ?>
                 </div>
+
+                <?php if (!empty($data['has_more'])): ?>
+                    <div class="gmb-show-more-wrapper">
+                        <button type="button" class="gmb-show-more-btn">
+                            <?php esc_html_e('Show more', 'reviews-for-google-my-business'); ?>
+                        </button>
+                    </div>
+                <?php endif; ?>
             </div>
         </template>
     <?php endif; ?>

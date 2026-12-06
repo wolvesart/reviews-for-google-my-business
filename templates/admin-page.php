@@ -23,11 +23,7 @@ if (!defined('ABSPATH')) {
         <div class="gmb-sidebar">
             <nav class="gmb-tabs-nav">
 
-                <button class="gmb-tab-button<?php echo $has_token ? ' active' : ''; ?>" data-tab="widgets">
-                    <span class="dashicons dashicons-screenoptions"></span>
-                    <?php esc_html_e('Widgets', 'reviews-for-google-my-business'); ?>
-                </button>
-                <button class="gmb-tab-button<?php echo $has_token ? '' : ' active'; ?>" data-tab="configuration">
+                <button class="gmb-tab-button active" data-tab="configuration">
                     <span class="dashicons dashicons-admin-generic"></span>
                     <?php esc_html_e('Configuration', 'reviews-for-google-my-business'); ?>
                 </button>
@@ -42,7 +38,7 @@ if (!defined('ABSPATH')) {
         <div class="gmb-content">
 
             <!-- Tab: Configuration -->
-            <div class="gmb-tab-content<?php echo $has_token ? '' : ' active'; ?>" data-tab-content="configuration">
+            <div class="gmb-tab-content active" data-tab-content="configuration">
                 <div class="section row">
                     <div class="card-list">
                         <div class="card" id="wgmbr-card-credentials">
@@ -302,18 +298,6 @@ if (!defined('ABSPATH')) {
                     </div>
                     <?php require WGMBR_PLUGIN_DIR . 'template-parts/notice-configuration.php'; ?>
                 </div>
-            </div>
-
-            <!-- Tab: Widgets -->
-            <div class="gmb-tab-content<?php echo $has_token ? ' active' : ''; ?>" data-tab-content="widgets">
-                <?php
-                $wgmbr_widget_id = wgmbr_get_edited_widget_id();
-                if ($wgmbr_widget_id) {
-                    require WGMBR_PLUGIN_DIR . 'template-parts/widget-editor.php';
-                } else {
-                    require WGMBR_PLUGIN_DIR . 'template-parts/widgets-list.php';
-                }
-                ?>
             </div>
         </div>
 

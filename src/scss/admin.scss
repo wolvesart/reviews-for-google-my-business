@@ -1,6 +1,7 @@
 @import 'variables';
 @import 'root';
 
+@import 'shared/stars';
 @import 'admin/layout/widgets';
 
 @import 'admin/components/sidebar';
@@ -19,6 +20,17 @@
 
 .gmb-wrap, .wrap {
   margin: 0 0 0 -20px;
+}
+
+// The plugin pages fill at least the screen, whatever the tab: below the WP
+// admin bar, above the footer (#wpbody-content keeps 65px for it)
+.gmb-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px) - 65px);
+}
+
+.gmb-wrap, .wrap {
 
   h1, h2, h3, h4 {
     color: var(--color-green-800);
@@ -32,7 +44,10 @@
     font-size: 1rem;
   }
 
-  p, li {
+  // Not inside the widget preview nor its review window: the widget keeps
+  // the sizes and colors of the site
+  p:not(.gmb-reviews-container p, .gmb-review-modal p),
+  li:not(.gmb-reviews-container li, .gmb-review-modal li) {
     color: var(--color-grey-800);
     font-size: 0.9rem;
   }
@@ -46,6 +61,7 @@
 /* Main container */
 .gmb-container {
   display: flex;
+  flex: 1 0 auto; // Takes the height left under the header (see .gmb-wrap)
   flex-direction: column;
   margin: 20px !important;
 

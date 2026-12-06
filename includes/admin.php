@@ -46,6 +46,17 @@ function wgmbr_add_admin_menu()
         30
     );
 
+    // Widgets come right after the reviews: sort the reviews, then choose
+    // how to display them. Configuration (used once) comes last.
+    $widgets_hook = add_submenu_page(
+        'wgmbr-manage-reviews',
+        esc_html__('Widgets', 'reviews-for-google-my-business'),
+        esc_html__('Widgets', 'reviews-for-google-my-business'),
+        'manage_options',
+        WGMBR_WIDGETS_PAGE_SLUG,
+        'wgmbr_widgets_page'
+    );
+
     $categories_hook = add_submenu_page(
         'wgmbr-manage-reviews',
         esc_html__('Categories', 'reviews-for-google-my-business'),
@@ -66,6 +77,7 @@ function wgmbr_add_admin_menu()
 
     wgmbr_admin_page_hooks(array(
         'manage'     => $manage_hook,
+        'widgets'    => $widgets_hook,
         'categories' => $categories_hook,
         'settings'   => $settings_hook,
     ));
@@ -79,10 +91,11 @@ function wgmbr_enqueue_admin_assets($hook)
 {
     $hooks = wgmbr_admin_page_hooks();
     $manage_hook     = isset($hooks['manage']) ? $hooks['manage'] : '';
+    $widgets_hook    = isset($hooks['widgets']) ? $hooks['widgets'] : '';
     $settings_hook   = isset($hooks['settings']) ? $hooks['settings'] : '';
     $categories_hook = isset($hooks['categories']) ? $hooks['categories'] : '';
 
-    if (!in_array($hook, array($manage_hook, $settings_hook, $categories_hook), true)) {
+    if (!in_array($hook, array($manage_hook, $widgets_hook, $settings_hook, $categories_hook), true)) {
         return;
     }
 
@@ -100,7 +113,7 @@ function wgmbr_enqueue_admin_assets($hook)
 
     // Widget editor: the live preview is the real widget, with the files of
     // the site (cards, modal, slider)
-    if ($hook === $settings_hook && wgmbr_get_edited_widget_id()) {
+    if ($hook === $widgets_hook && wgmbr_get_edited_widget_id()) {
         wgmbr_enqueue_widget_editor_assets();
     }
 

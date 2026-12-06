@@ -26,6 +26,7 @@ define('WGMBR_PLUGIN_BASENAME', plugin_basename(__FILE__));
 
 // Admin page slugs (using wgmbr- prefix for compliance)
 define('WGMBR_MANAGE_PAGE_SLUG', 'wgmbr-manage-reviews');
+define('WGMBR_WIDGETS_PAGE_SLUG', 'wgmbr-widgets');
 define('WGMBR_SETTINGS_PAGE_SLUG', 'wgmbr-settings');
 define('WGMBR_CATEGORIES_PAGE_SLUG', 'wgmbr-categories');
 
@@ -46,6 +47,7 @@ define('WGMBR_ADMIN_REVIEWS_PER_PAGE', 20);
 // Layouts
 define('WGMBR_DEFAULT_LAYOUT', 'slider');
 define('WGMBR_MASONRY_INITIAL', 9); // "Show more" first batch of the 1.2 masonry (default widget)
+define('WGMBR_BADGE_BATCH', 6); // Reviews per batch in the badge window ("Show more")
 
 // Cache durations
 define('WGMBR_CACHE_DURATION', HOUR_IN_SECONDS);

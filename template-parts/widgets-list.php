@@ -1,6 +1,6 @@
 <?php
 /**
- * Widgets tab: list of the saved widgets (Figma "1 · Widgets — liste")
+ * Widgets page: list of the saved widgets (Figma "1 · Widgets — liste")
  */
 
 if (!defined('ABSPATH')) {

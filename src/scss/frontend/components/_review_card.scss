@@ -9,33 +9,17 @@
   --gmb-color-show-more: #0F68DD; // "Show more" button
 }
 
-// Mixin for star styles (reusable)
-@mixin star-styles {
-  .gmb-stars {
-    display: flex;
-
-    .gmb-star {
-      content: "";
-      display: inline-block;
-      mask-size: contain !important;
-      mask-repeat: no-repeat !important;
-      width: 18px;
-      height: 18px;
-      background-color: var(--gmb-color-star);
-
-      &-full {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.515.515 0 0 0 .397.29l5.361.706c.43.057.602.586.288.884l-3.922 3.723a.515.515 0 0 0-.152.467l.985 5.317a.515.515 0 0 1-.752.546l-4.753-2.58a.515.515 0 0 0-.491 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.515.515 0 0 0-.152-.467L.828 8.353a.515.515 0 0 1 .287-.884l5.36-.707a.515.515 0 0 0 .398-.288l2.329-4.88Z'/%3E%3C/svg%3E%0A");
-      }
-
-      &-half {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.667 1.3a.51.51 0 0 0-.465.293l-2.328 4.88a.515.515 0 0 1-.398.289l-5.361.707a.515.515 0 0 0-.287.884l3.922 3.722c.126.12.183.297.151.468l-.984 5.316a.515.515 0 0 0 .752.547l4.752-2.579a.517.517 0 0 1 .246-.062V1.3Z'/%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.516.516 0 0 0 .397.289l5.361.707c.43.057.602.586.288.884l-3.922 3.722a.516.516 0 0 0-.152.468l.985 5.317a.515.515 0 0 1-.68.579l-.072-.034-4.752-2.579a.516.516 0 0 0-.492 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.516.516 0 0 0-.107-.42l-.044-.048L.828 8.353a.515.515 0 0 1 .287-.884l5.361-.707a.514.514 0 0 0 .365-.232l.033-.057 2.328-4.88Zm-1.426 5.31c-.22.463-.662.783-1.17.85l-4.353.573 3.185 3.024c.372.353.54.87.446 1.375l-.8 4.316 3.86-2.094.173-.08c.412-.16.878-.134 1.272.08l3.859 2.094-.8-4.316a1.515 1.515 0 0 1 .447-1.375l3.184-3.024-4.352-.573a1.516 1.516 0 0 1-1.17-.85l-1.89-3.962-1.891 3.963Z'/%3E%3C/svg%3E%0A");
-      }
-
-      &-empty {
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='currentColor' viewBox='0 0 19 19'%3E%3Cpath d='M9.202 1.593a.515.515 0 0 1 .93 0l2.328 4.88a.516.516 0 0 0 .397.289l5.361.707c.43.057.602.586.288.884l-3.922 3.722a.516.516 0 0 0-.152.468l.985 5.317a.515.515 0 0 1-.68.579l-.072-.034-4.752-2.579a.516.516 0 0 0-.492 0l-4.752 2.58a.515.515 0 0 1-.752-.546l.984-5.317a.516.516 0 0 0-.107-.42l-.044-.048L.828 8.353a.515.515 0 0 1 .287-.884l5.361-.707a.514.514 0 0 0 .365-.232l.033-.057 2.328-4.88Zm-1.426 5.31c-.22.463-.662.783-1.17.85l-4.353.573 3.185 3.024c.372.353.54.87.446 1.375l-.8 4.316 3.86-2.094.173-.08c.412-.16.878-.134 1.272.08l3.859 2.094-.8-4.316a1.515 1.515 0 0 1 .447-1.375l3.184-3.024-4.352-.573a1.516 1.516 0 0 1-1.17-.85l-1.89-3.962-1.891 3.963Z'/%3E%3C/svg%3E%0A");
-      }
-    }
-  }
+// Corner radii derived from the one setting (--gmb-radius-card, R). Declared
+// on each element that receives the widget's inline variables (the modal gets
+// a copy, see app.js): a custom property using var() is resolved where it is
+// declared, so :root would freeze the default R.
+// - buttons: R (the browser caps it to a pill on short buttons)
+// - badge window: concentric with its cards, 24px away from its edge, so
+//   R + 24px, at most 48px. min() with R × 1000 keeps 0 at 0.
+.gmb-reviews-container,
+.gmb-review-modal {
+  --gmb-radius-button: var(--gmb-radius-card);
+  --gmb-radius-window: min(calc(var(--gmb-radius-card) * 1000), calc(var(--gmb-radius-card) + 24px), 48px);
 }
 
 // Each widget is a size container: its columns follow its own width (a
@@ -146,16 +130,24 @@
     display: flex;
     flex-direction: column;
 
+    gap: 2px;
+
+    // Same scale as the review text: the name at the same size but bolder,
+    // the job title one step smaller and lighter
     .gmb-author-name {
-      font-weight: 500;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
       color: var(--gmb-color-text-primary);
     }
 
     .gmb-author-job {
-      font-size: 1.1rem;
-      line-height: 104%;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.4;
       margin: 0;
       color: var(--gmb-color-text-primary);
+      opacity: 0.7;
     }
   }
 }
@@ -167,6 +159,7 @@
 
   p {
     margin: 0;
+    font-size: 1rem;
     line-height: 1.6;
     color: var(--gmb-color-text-primary);
   }

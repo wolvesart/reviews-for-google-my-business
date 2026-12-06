@@ -1,4 +1,5 @@
-// "Show more" button of the grid, masonry and list layouts (AJAX loading).
+// "Show more" button of the grid, masonry and list layouts, and of the badge
+// window (AJAX loading).
 // The layouts themselves are pure CSS; this script only appends new cards on
 // demand (the review modal copies the card itself, see app.js). Each widget
 // of the page has its own instance.
@@ -6,8 +7,13 @@
 // The next batch is prefetched in the background: an admin-ajax request pays
 // the full WordPress bootstrap cost, so we pay it while the visitor reads the
 // first cards instead of when they click — the click then feels instant.
+// Only on intent, though (button close to the screen, hovered or focused):
+// the request bypasses page caching, it must not run for every page view.
 
-function initShowMore(grid) {
+// options.inModal: the badge window, created by app.js each time it opens.
+// The visitor opened it to read: prefetch right away, no observer or timer
+// (they would keep running after the window closes).
+function initShowMore(grid, options = {}) {
     const showMoreWrapper = grid.parentNode.querySelector('.gmb-show-more-wrapper');
     const showMoreBtn = showMoreWrapper ? showMoreWrapper.querySelector('.gmb-show-more-btn') : null;
 
@@ -140,23 +146,31 @@ function initShowMore(grid) {
         source.then(append).catch(fail);
     });
 
-    // Prefetch the next batch early — whichever comes first:
-    // the reviews section approaching the viewport, or a short idle delay
-    // (safety net: IntersectionObserver needs rendering to fire). prefetch()
-    // is idempotent so both triggers can't double the request.
+    if (options.inModal) {
+        prefetch();
+        return;
+    }
+
+    // Prefetch on intent — whichever comes first: the button about to enter
+    // the screen, the pointer over it, or keyboard focus on it. prefetch() is
+    // idempotent, so several triggers can't double the request.
+    showMoreBtn.addEventListener('pointerenter', prefetch, { once: true });
+    showMoreBtn.addEventListener('focus', prefetch, { once: true });
+
     if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(function(entries) {
             if (entries.some(entry => entry.isIntersecting)) {
                 observer.disconnect();
                 prefetch();
             }
-        }, { rootMargin: '1200px 0px' });
+        }, { rootMargin: '300px 0px' });
 
-        observer.observe(showMoreWrapper || grid);
+        observer.observe(showMoreBtn);
     }
-
-    setTimeout(prefetch, 3500);
 }
+
+// Used by app.js for the badge window
+window.wgmbrInitShowMore = initShowMore;
 
 document.addEventListener('DOMContentLoaded', function() {
     // Not in the admin preview: its settings are not saved yet

@@ -1,6 +1,6 @@
 <?php
 /**
- * Widgets tab: widget editor (Figma "2 · Éditeur — Contenu" to "5 · Style")
+ * Widgets page: widget editor (Figma "2 · Éditeur — Contenu" to "5 · Style")
  *
  * Variables: $wgmbr_widget_id (validated by wgmbr_get_edited_widget_id)
  *
@@ -136,12 +136,15 @@ $wgmbr_segmented = function ($key, $label, $values) use ($wgmbr_s) {
                     </select>
                 </div>
 
-                <hr>
-                <h3 class="gmb-editor-heading"><?php esc_html_e('Options', 'reviews-for-google-my-business'); ?></h3>
+                <?php // The badge is already a summary: no summary option for it ?>
+                <div data-gmb-layouts="grid masonry slider list">
+                    <hr>
+                    <h3 class="gmb-editor-heading"><?php esc_html_e('Options', 'reviews-for-google-my-business'); ?></h3>
 
-                <?php
-                $wgmbr_toggle('show_summary', __('Show the summary', 'reviews-for-google-my-business'), __('Overall rating and number of reviews above the reviews', 'reviews-for-google-my-business'));
-                ?>
+                    <?php
+                    $wgmbr_toggle('show_summary', __('Show the summary', 'reviews-for-google-my-business'), __('Overall rating and number of reviews above the reviews', 'reviews-for-google-my-business'));
+                    ?>
+                </div>
             </div>
 
             <!-- Layout -->
@@ -188,6 +191,11 @@ $wgmbr_segmented = function ($key, $label, $values) use ($wgmbr_s) {
                     </div>
                 </div>
 
+                <?php // Logo of the summary: only when the summary is shown (Content tab) ?>
+                <div data-gmb-rule="summary-logo">
+                    <?php $wgmbr_toggle('summary_logo', __('Show the Google logo', 'reviews-for-google-my-business'), __('In front of the overall rating, above the reviews', 'reviews-for-google-my-business')); ?>
+                </div>
+
                 <div data-gmb-layouts="badge">
                     <div class="gmb-field">
                         <label class="gmb-field-label" for="gmb-w-badge-click"><?php esc_html_e('On click', 'reviews-for-google-my-business'); ?></label>
@@ -199,7 +207,11 @@ $wgmbr_segmented = function ($key, $label, $values) use ($wgmbr_s) {
                     </div>
                     <?php
                     $wgmbr_toggle('badge_logo', __('Show the Google logo', 'reviews-for-google-my-business'));
-                    $wgmbr_toggle('badge_review_button', __('"Leave a review" button', 'reviews-for-google-my-business'), __('In the window, link to your Google profile', 'reviews-for-google-my-business'));
+                    // Without the link (fetched by the synchronization), the button is not shown
+                    $wgmbr_review_link_known = wgmbr_get_location_links()['review'] !== '';
+                    $wgmbr_toggle('badge_review_button', __('"Leave a review" button', 'reviews-for-google-my-business'), $wgmbr_review_link_known
+                        ? __('In the window, link to your Google profile', 'reviews-for-google-my-business')
+                        : __('Hidden until the link of your Google profile is known: run a synchronization.', 'reviews-for-google-my-business'));
                     ?>
                 </div>
             </div>
@@ -210,28 +222,43 @@ $wgmbr_segmented = function ($key, $label, $values) use ($wgmbr_s) {
 
                 <div class="gmb-colors">
                     <?php
+                    // label, hints (layouts => text: the one of the current layout
+                    // shows), rule (widget-editor.js: field shown only when it applies)
+                    $wgmbr_initials = __('initials of the reviews without a photo', 'reviews-for-google-my-business');
                     $wgmbr_colors = array(
-                        'color_star' => array(__('Stars', 'reviews-for-google-my-business'), ''),
-                        'color_card_bg' => array(__('Card background', 'reviews-for-google-my-business'), ''),
-                        'color_text_primary' => array(__('Review text', 'reviews-for-google-my-business'), ''),
-                        'color_text_resume' => array(__('Summary text', 'reviews-for-google-my-business'), ''),
-                        'color_accent' => array(__('Accent color', 'reviews-for-google-my-business'), __('Slider, badge and window buttons', 'reviews-for-google-my-business')),
-                        'color_show_more' => array(__('"Show more" button', 'reviews-for-google-my-business'), ''),
+                        'color_star' => array(__('Stars', 'reviews-for-google-my-business'), array(), ''),
+                        'color_card_bg' => array(__('Card background', 'reviews-for-google-my-business'), array(), ''),
+                        'color_text_primary' => array(__('Review text', 'reviews-for-google-my-business'), array(), ''),
+                        // Grid, masonry, slider, list: only with the summary
+                        'color_text_resume' => array(__('Overall rating text', 'reviews-for-google-my-business'), array(), 'summary-text'),
+                        'color_accent' => array(__('Accent color', 'reviews-for-google-my-business'), array(
+                            /* translators: %s: "initials of the reviews without a photo" */
+                            'slider' => sprintf(__('Arrows, dots and %s', 'reviews-for-google-my-business'), $wgmbr_initials),
+                            /* translators: %s: "initials of the reviews without a photo" */
+                            'badge' => sprintf(__('Buttons of the badge and of the window, %s', 'reviews-for-google-my-business'), $wgmbr_initials),
+                            'grid masonry list' => __('Initials of the reviews without a photo', 'reviews-for-google-my-business'),
+                        ), ''),
+                        // No button in the slider, nor on a badge that opens Google
+                        'color_show_more' => array(__('"Show more" button', 'reviews-for-google-my-business'), array(), 'show-more'),
                     );
                     foreach ($wgmbr_colors as $wgmbr_key => $wgmbr_color):
                         $wgmbr_id = 'gmb-w-' . str_replace('_', '-', $wgmbr_key);
                         ?>
-                        <div class="gmb-field">
+                        <div class="gmb-field"<?php echo $wgmbr_color[2] !== '' ? ' data-gmb-rule="' . esc_attr($wgmbr_color[2]) . '"' : ''; ?>>
                             <label class="gmb-field-label" for="<?php echo esc_attr($wgmbr_id); ?>"><?php echo esc_html($wgmbr_color[0]); ?></label>
                             <div class="gmb-color" data-gmb-color data-default="<?php echo esc_attr($wgmbr_defaults[$wgmbr_key]); ?>">
                                 <input type="color" value="<?php echo esc_attr(strtolower($wgmbr_s[$wgmbr_key])); ?>" tabindex="-1" aria-hidden="true">
                                 <input type="text" id="<?php echo esc_attr($wgmbr_id); ?>" name="settings[<?php echo esc_attr($wgmbr_key); ?>]"
                                        value="<?php echo esc_attr($wgmbr_s[$wgmbr_key]); ?>" maxlength="7" spellcheck="false" autocomplete="off"
                                        pattern="^#[0-9A-Fa-f]{6}$"
-                                    <?php echo $wgmbr_color[1] !== '' ? 'aria-describedby="' . esc_attr($wgmbr_id) . '-hint"' : ''; ?>>
+                                    <?php echo $wgmbr_color[1] ? 'aria-describedby="' . esc_attr($wgmbr_id) . '-hint"' : ''; ?>>
                             </div>
-                            <?php if ($wgmbr_color[1] !== ''): ?>
-                                <span class="gmb-field-hint" id="<?php echo esc_attr($wgmbr_id); ?>-hint"><?php echo esc_html($wgmbr_color[1]); ?></span>
+                            <?php if ($wgmbr_color[1]): ?>
+                                <span class="gmb-field-hint" id="<?php echo esc_attr($wgmbr_id); ?>-hint">
+                                    <?php foreach ($wgmbr_color[1] as $wgmbr_layouts => $wgmbr_hint): ?>
+                                        <span data-gmb-layouts="<?php echo esc_attr($wgmbr_layouts); ?>"><?php echo esc_html($wgmbr_hint); ?></span>
+                                    <?php endforeach; ?>
+                                </span>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -241,9 +268,10 @@ $wgmbr_segmented = function ($key, $label, $values) use ($wgmbr_s) {
                 <h3 class="gmb-editor-heading"><?php esc_html_e('Shape', 'reviews-for-google-my-business'); ?></h3>
 
                 <div class="gmb-field">
-                    <label class="gmb-field-label" for="gmb-w-radius"><?php esc_html_e('Card corner radius (px)', 'reviews-for-google-my-business'); ?></label>
+                    <label class="gmb-field-label" for="gmb-w-radius"><?php esc_html_e('Corner radius (px)', 'reviews-for-google-my-business'); ?></label>
                     <input type="number" id="gmb-w-radius" name="settings[radius]" min="0" max="100" value="<?php echo absint($wgmbr_s['radius']); ?>"
-                           data-default="<?php echo absint($wgmbr_defaults['radius']); ?>">
+                           data-default="<?php echo absint($wgmbr_defaults['radius']); ?>" aria-describedby="gmb-w-radius-hint">
+                    <span class="gmb-field-hint" id="gmb-w-radius-hint"><?php esc_html_e('Cards, windows and buttons. The reviews window follows the curve of its cards; 0 squares everything.', 'reviews-for-google-my-business'); ?></span>
                 </div>
 
                 <div>

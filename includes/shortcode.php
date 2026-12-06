@@ -63,8 +63,11 @@ function wgmbr_enqueue_frontend_assets($settings) {
         }
     }
 
-    if (in_array($layout, array('grid', 'masonry', 'list'), true)
-        && !wp_script_is('wgmbr-frontend-show-more', 'enqueued')) {
+    // "Show more": grid, masonry, list, and the window of the badge
+    $has_show_more = in_array($layout, array('grid', 'masonry', 'list'), true)
+        || ($layout === 'badge' && !wgmbr_badge_opens_google($settings));
+
+    if ($has_show_more && !wp_script_is('wgmbr-frontend-show-more', 'enqueued')) {
         wp_enqueue_script(
             'wgmbr-frontend-show-more',
             WGMBR_PLUGIN_URL . 'assets/js/show-more.js',
@@ -212,8 +215,17 @@ function wgmbr_render_widget($settings, $is_preview = false) {
         // button shows as long as reviews remain within the widget limit
         $result = wgmbr_query_widget_reviews($settings, min((int) $settings['initial'], $limit));
         $has_more = count($result['reviews']) < $limit && $result['found'] > count($result['reviews']);
+    } elseif ($layout === 'badge' && wgmbr_badge_opens_google($settings)) {
+        // Badge that opens the Google profile: no review on the page at all
+        $result = array('reviews' => array(), 'found' => 0);
+    } elseif ($layout === 'badge') {
+        // Badge window: its reviews are written in the page even if the
+        // window never opens, so only the first batch; "Show more" loads the rest
+        $result = wgmbr_query_widget_reviews($settings, min(WGMBR_BADGE_BATCH, $limit));
+        $has_more = count($result['reviews']) < $limit && $result['found'] > count($result['reviews']);
     } else {
-        $result = wgmbr_query_widget_reviews($settings, $limit);
+        // Slider: no "Show more", no total needed
+        $result = wgmbr_query_widget_reviews($settings, $limit, array(), false);
     }
 
     $data = array(
@@ -299,7 +311,7 @@ function wgmbr_render_review_items($reviews, $is_modal = false) {
 }
 
 // ============================================================================
-// AJAX: "SHOW MORE" (GRID, MASONRY, LIST)
+// AJAX: "SHOW MORE" (GRID, MASONRY, LIST, BADGE WINDOW)
 // ============================================================================
 
 /**
@@ -343,11 +355,15 @@ function wgmbr_load_more_reviews_ajax() {
         wp_send_json_success(array('html' => '', 'has_more' => false));
     }
 
-    $result = wgmbr_query_widget_reviews($settings, min((int) $settings['initial'], $limit - $shown), $exclude);
+    // The badge window loads fixed batches of full reviews (no "Read more")
+    $is_badge = ($settings['layout'] === 'badge');
+    $batch = $is_badge ? WGMBR_BADGE_BATCH : (int) $settings['initial'];
+
+    $result = wgmbr_query_widget_reviews($settings, min($batch, $limit - $shown), $exclude);
     $fetched = count($result['reviews']);
 
     wp_send_json_success(array(
-        'html' => wgmbr_render_review_items($result['reviews']),
+        'html' => wgmbr_render_review_items($result['reviews'], $is_badge),
         'has_more' => ($shown + $fetched) < $limit && $result['found'] > $fetched,
     ));
 }

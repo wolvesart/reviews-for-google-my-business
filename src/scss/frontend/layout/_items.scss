@@ -110,7 +110,7 @@ $gmb-container-desktop: 900px;
 .gmb-show-more-btn {
   padding: 12px 28px;
   border: 1.5px solid var(--gmb-color-show-more);
-  border-radius: 999px;
+  border-radius: var(--gmb-radius-button);
   background-color: transparent;
   color: var(--gmb-color-show-more);
   font-size: 0.85rem;

@@ -69,7 +69,7 @@ Follow the guide in the plugin's "Documentation" tab to give the plugin access t
 
 = Simple shortcode usage =
 
-Create a widget in **Google Reviews → Configuration → Widgets**, choose its reviews, layout and style while watching the live preview, then copy its shortcode (for example `[wgmbr_reviews id="12"]`) and paste the shortcode in your pages, posts or widgets directly in the text editor.
+Create a widget in **Google Reviews → Widgets**, choose its reviews, layout and style while watching the live preview, then copy its shortcode (for example `[wgmbr_reviews id="12"]`) and paste the shortcode in your pages, posts or widgets directly in the text editor.
 The shortcode will automatically transform into visible content on your site! You can place it anywhere: in a page, a post, or even in a widget area depending on your theme.
 
 = Full customization =
@@ -250,7 +250,7 @@ Yes! Add the `order` parameter to the shortcode: `[wgmbr_reviews order="random"]
 
 = Can I customize the design? =
 
-Absolutely! Open a widget in **Google Reviews → Configuration → Widgets** and use its **Style** tab:
+Absolutely! Open a widget in **Google Reviews → Widgets** and use its **Style** tab:
 
 * Card background color
 * Star color
@@ -298,7 +298,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 
 **New Features:**
 
-* Widgets: create as many widgets as you want in the new Widgets tab. Each widget has its own reviews (number, categories, order), layout and style, and its own shortcode `[wgmbr_reviews id="…"]`.
+* Widgets: create as many widgets as you want in the new Widgets page. Each widget has its own reviews (number, categories, order), layout and style, and its own shortcode `[wgmbr_reviews id="…"]`.
 * Widget editor with a live preview of the real widget, on desktop and on mobile.
 * Three new layouts: Grid, List and Badge. The badge shows your Google rating; on click it opens the reviews in a window (with a "Leave a review" button) or your Google profile.
 * Number of columns on desktop (1 to 4) and on mobile (1 or 2) for the grid, masonry and slider; number of reviews visible before the "Show more" button.
@@ -307,7 +307,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 **Compatibility:**
 
 * Your shortcodes keep working: `[wgmbr_reviews]` without id displays the default widget, created from your current layout and colors. The `limit`, `category`, `order` and `show_summary` attributes still apply and take precedence over the widget.
-* The Shortcode and Customization tabs are replaced by the Widgets tab.
+* The Shortcode and Customization tabs are replaced by the Widgets page (Google Reviews → Widgets).
 
 **Performance:**
 
@@ -540,7 +540,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 == Upgrade Notice ==
 
 = 1.3.0 =
-New Widgets tab: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working.
+New Widgets page: several widgets with their own reviews, layout (grid, masonry, slider, list, badge) and style, with a live preview. Your current shortcodes keep working.
 
 = 1.2.0 =
 Reviews now synchronize automatically every day (configurable), reviews deleted on Google are removed from your site, and the reviews are fully usable with a keyboard and a screen reader.

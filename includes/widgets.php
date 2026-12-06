@@ -33,8 +33,21 @@ function wgmbr_register_widget_post_type() {
         'rewrite' => false,
         'query_var' => false,
         'supports' => array('title'),
+        // Widgets are managed in the plugin only: every capability is mapped to
+        // manage_options, so editors cannot rename or delete them (e.g. through
+        // XML-RPC, which does not look at show_ui)
         'capability_type' => 'post',
         'capabilities' => array(
+            'edit_posts' => 'manage_options',
+            'edit_others_posts' => 'manage_options',
+            'edit_published_posts' => 'manage_options',
+            'edit_private_posts' => 'manage_options',
+            'publish_posts' => 'manage_options',
+            'delete_posts' => 'manage_options',
+            'delete_others_posts' => 'manage_options',
+            'delete_published_posts' => 'manage_options',
+            'delete_private_posts' => 'manage_options',
+            'read_private_posts' => 'manage_options',
             'create_posts' => 'manage_options',
         ),
         'map_meta_cap' => true,
@@ -73,6 +86,7 @@ function wgmbr_widget_defaults() {
         'initial' => 6,
         'badge_click' => 'modal',
         'badge_logo' => true,
+        'summary_logo' => false, // Google logo in front of the summary (grid, masonry, slider, list)
         'badge_review_button' => true,
 
         // Style
@@ -144,6 +158,7 @@ function wgmbr_sanitize_widget_settings($raw) {
     $clean['initial'] = $int('initial', 1, WGMBR_DEFAULT_REVIEW_LIMIT);
     $clean['badge_click'] = $pick('badge_click', array('modal', 'google'));
     $clean['badge_logo'] = $bool('badge_logo');
+    $clean['summary_logo'] = $bool('summary_logo');
     $clean['badge_review_button'] = $bool('badge_review_button');
 
     // Style
@@ -236,17 +251,28 @@ function wgmbr_get_widgets() {
 // ============================================================================
 
 /**
- * ID of the widget shown by [wgmbr_reviews] without id. Created on first use
- * from the settings of the previous versions (layout, colors, radius), so
- * existing shortcodes keep their look.
+ * ID of the widget shown by [wgmbr_reviews] without id. Created once from the
+ * settings of the previous versions (layout, colors, radius), so existing
+ * shortcodes keep their look: by the 1.3.0 migration, or on first use if it
+ * is missing.
  *
- * @return int
+ * @return int 0 while another request is creating it
  */
 function wgmbr_get_default_widget_id() {
     $widget_id = (int) get_option('wgmbr_default_widget_id');
 
     if ($widget_id && get_post_type($widget_id) === 'wgmbr_widget' && get_post_status($widget_id) === 'publish') {
         return $widget_id;
+    }
+
+    // Lock: two first requests at the same time must not create two default
+    // widgets. add_option() fails when the option exists (atomic unique key);
+    // a lock older than 30 seconds is a crashed request and is taken over.
+    if (!add_option('wgmbr_default_widget_lock', time(), '', false)) {
+        if ((int) get_option('wgmbr_default_widget_lock') > time() - 30) {
+            return 0;
+        }
+        update_option('wgmbr_default_widget_lock', time(), false);
     }
 
     $colors = WGMBR_DEFAULT_COLORS;
@@ -269,16 +295,31 @@ function wgmbr_get_default_widget_id() {
     );
 
     $widget_id = wgmbr_save_widget(0, __('Default widget', 'reviews-for-google-my-business'), $settings);
+    $widget_id = is_wp_error($widget_id) ? 0 : $widget_id;
 
-    if (is_wp_error($widget_id)) {
-        return 0;
+    if ($widget_id) {
+        update_option('wgmbr_default_widget_id', $widget_id);
     }
-
-    update_option('wgmbr_default_widget_id', $widget_id);
+    delete_option('wgmbr_default_widget_lock');
 
     return $widget_id;
 }
-add_action('admin_init', 'wgmbr_get_default_widget_id');
+
+/**
+ * 1.3.0 migration: create the default widget once, in the admin. The
+ * autoloaded flag makes the check free on every other admin request
+ * (admin-ajax and Heartbeat included).
+ */
+function wgmbr_maybe_migrate_widgets() {
+    if (get_option('wgmbr_widgets_migrated')) {
+        return;
+    }
+
+    if (wgmbr_get_default_widget_id()) {
+        update_option('wgmbr_widgets_migrated', 1);
+    }
+}
+add_action('admin_init', 'wgmbr_maybe_migrate_widgets');
 
 // ============================================================================
 // SHORTCODE SETTINGS
@@ -344,14 +385,17 @@ function wgmbr_resolve_widget_settings($atts) {
  * @param array $settings Resolved settings
  * @param int $count Number of reviews to fetch
  * @param int[] $exclude Post IDs already displayed ("Show more")
- * @return array { @type array $reviews, @type int $found }
+ * @param bool $count_total Count all the matching reviews ("Show more" needs
+ *                          it; skipping it saves a second SQL query)
+ * @return array { @type array $reviews, @type int $found } $found is 0 without $count_total
  */
-function wgmbr_query_widget_reviews($settings, $count, $exclude = array()) {
+function wgmbr_query_widget_reviews($settings, $count, $exclude = array(), $count_total = true) {
     $args = array(
         'posts_per_page' => max(1, (int) $count),
         'orderby' => ($settings['order'] === 'random') ? 'rand' : 'date',
         'order' => 'DESC',
         'paged' => 1,
+        'no_found_rows' => !$count_total,
     );
 
     if (!empty($exclude)) {
@@ -427,6 +471,19 @@ function wgmbr_get_location_links() {
         'maps' => (is_array($links) && !empty($links['maps'])) ? $links['maps'] : '',
         'review' => (is_array($links) && !empty($links['review'])) ? $links['review'] : '',
     );
+}
+
+/**
+ * Does the badge open the Google profile? Only with the profile link (fetched
+ * by the synchronization): without it, the badge opens the reviews window.
+ *
+ * @param array $settings Widget settings
+ * @return bool
+ */
+function wgmbr_badge_opens_google($settings) {
+    $links = wgmbr_get_location_links();
+
+    return $settings['badge_click'] === 'google' && $links['maps'] !== '';
 }
 
 /**

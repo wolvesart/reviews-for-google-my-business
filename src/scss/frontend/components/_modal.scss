@@ -32,7 +32,8 @@
   width: 100%;
   max-height: 90vh;
   background-color: var(--gmb-card-bg);
-  border-radius: 1.5rem;
+  // "Read more": the card fills the window, same radius (badge window: see _badge.scss)
+  border-radius: var(--gmb-radius-card);
   overflow: hidden;
   animation: slideUp 0.3s ease;
   z-index: 1;

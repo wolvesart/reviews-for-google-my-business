@@ -64,6 +64,13 @@ function initGMBReviewModal() {
         modalBody.replaceChildren(content);
         modalBody.scrollTop = 0;
 
+        // Badge window: "Show more" (show-more.js), not in the admin preview
+        // whose settings are not saved yet
+        const list = modalBody.querySelector('.gmb-badge-modal-list');
+        if (list && typeof window.wgmbrInitShowMore === 'function' && !trigger.closest('[data-gmb-preview]')) {
+            window.wgmbrInitShowMore(list, { inModal: true });
+        }
+
         // Each widget has its own colors (CSS custom properties on its
         // container): the modal, outside of it, takes the same ones
         const container = trigger.closest('.gmb-reviews-container');

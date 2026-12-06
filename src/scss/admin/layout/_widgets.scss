@@ -359,8 +359,19 @@ $gmb-mono: Consolas, Monaco, "Roboto Mono", monospace;
 
 // Full width under the tabs, like the design
 .gmb-editor {
-  margin: -30px -20px -20px;
+  // Fills the page height: the panel and the preview go down to the footer
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  // Against the header: cancels the header's margin-bottom (20px) and the
+  // container's margin (20px); edge to edge on the sides and at the bottom
+  margin: -40px -20px -20px;
   background: #FFF;
+
+  // Below the "connect first" notice: keeps the notice's spacing
+  .gmb-widgets-notice + & {
+    margin-top: 0;
+  }
 
   &, * {
     box-sizing: border-box;
@@ -376,7 +387,7 @@ $gmb-mono: Consolas, Monaco, "Roboto Mono", monospace;
   justify-content: space-between;
   gap: 24px;
   padding: 16px 40px;
-  border-top: 1px solid var(--color-grey-100);
+  // No top border: the header's bottom border is right above
   border-bottom: 1px solid var(--color-grey-100);
   background: #FFF;
 }
@@ -407,6 +418,7 @@ $gmb-mono: Consolas, Monaco, "Roboto Mono", monospace;
 
 .gmb-editor-body {
   display: flex;
+  flex: 1 0 auto;
   align-items: stretch;
 }
 
@@ -769,12 +781,13 @@ $gmb-mono: Consolas, Monaco, "Roboto Mono", monospace;
     opacity: 0.6;
   }
 
-  // Admin paragraph and heading styles must not reach the widget
-  .gmb-reviews-container {
-    p {
-      font-size: inherit;
-    }
-  }
+}
+
+// WordPress gives admin paragraphs 13px: the widget's paragraphs follow their
+// container instead. Zero specificity, so the widget's own sizes (review text,
+// job title) still win.
+:where(.gmb-editor-frame .gmb-reviews-container) p {
+  font-size: inherit;
 }
 
 .gmb-preview-empty {
@@ -844,4 +857,9 @@ $gmb-mono: Consolas, Monaco, "Roboto Mono", monospace;
     outline: 2px solid var(--color-green-800);
     outline-offset: 1px;
   }
+}
+
+// Widgets page: "connect first" notice above the list or the editor
+.gmb-widgets-notice {
+  margin: 0 0 20px;
 }

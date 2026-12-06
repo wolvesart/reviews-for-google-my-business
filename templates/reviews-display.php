@@ -29,6 +29,29 @@ $wgmbr_summary = $data['summary'];
     <?php else: ?>
 
         <?php if ($wgmbr_settings['show_summary'] && $wgmbr_summary['average_rating'] > 0): ?>
+            <?php if (!empty($wgmbr_settings['summary_logo'])): ?>
+                <?php // With the Google logo: same look as the badge (Figma 76:4596) ?>
+                <div class="gmb-reviews-summary">
+                    <div class="gmb-badge-main">
+                        <span class="gmb-badge-logo" aria-hidden="true"></span>
+                        <div class="gmb-badge-body">
+                            <p class="gmb-badge-title"><?php esc_html_e('Google rating', 'reviews-for-google-my-business'); ?></p>
+                            <span class="gmb-badge-score">
+                                <span class="gmb-badge-number" aria-hidden="true"><?php echo esc_html(number_format_i18n($wgmbr_summary['average_rating'], 1)); ?></span>
+                                <span class="gmb-stars" role="img" aria-label="<?php echo esc_attr(wgmbr_get_rating_label($wgmbr_summary['average_rating'])); ?>">
+                                    <?php echo wp_kses_post(wgmbr_render_stars($wgmbr_summary['average_rating'])); ?>
+                                </span>
+                            </span>
+                            <span class="gmb-badge-count">
+                                <?php
+                                /* translators: %d: total number of reviews */
+                                echo esc_html(sprintf(__('Based on %d reviews', 'reviews-for-google-my-business'), absint($wgmbr_summary['total'])));
+                                ?>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
             <div class="gmb-reviews-summary">
                 <span class="gmb-rating-number" aria-hidden="true"><?php echo esc_html(number_format_i18n($wgmbr_summary['average_rating'], 1)); ?></span>
                 <div class="gmb-overall-rating">
@@ -46,6 +69,7 @@ $wgmbr_summary = $data['summary'];
                     </span>
                 </div>
             </div>
+            <?php endif; ?>
         <?php endif; ?>
 
         <?php if ($wgmbr_layout === 'slider'): ?>

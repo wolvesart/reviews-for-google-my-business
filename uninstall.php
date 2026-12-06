@@ -50,6 +50,8 @@ $wgmbr_options = array(
     'wgmbr_photos_webp',
     // Widgets
     'wgmbr_default_widget_id',
+    'wgmbr_default_widget_lock',
+    'wgmbr_widgets_migrated',
     'wgmbr_location_links',
 );
 
@@ -73,6 +75,7 @@ delete_transient('wgmbr_avg_rating_cache');
 delete_transient('wgmbr_accounts_cache');
 delete_transient('wgmbr_oauth_state');
 delete_transient('wgmbr_last_sync_time');
+delete_transient('wgmbr_location_links_retry');
 
 // Dynamic transients (wgmbr_locations_cache_{hash}, wgmbr_email_sent_{context})
 global $wpdb;

@@ -110,7 +110,9 @@ if (!defined('ABSPATH')) {
                         </td>
                         <td><strong><?php echo esc_html($wgmbr_parsed->name); ?></strong></td>
                         <td>
-                            <?php echo esc_html(str_repeat('★', $wgmbr_parsed->rating)); ?>
+                            <div class="gmb-stars" role="img" aria-label="<?php echo esc_attr(wgmbr_get_rating_label($wgmbr_parsed->rating)); ?>">
+                                <?php echo wp_kses_post(wgmbr_render_stars($wgmbr_parsed->rating)); ?>
+                            </div>
                         </td>
                         <td>
                             <?php echo esc_html(date_i18n('d/m/Y', $wgmbr_parsed->date)); ?>

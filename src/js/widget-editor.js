@@ -66,12 +66,34 @@ document.addEventListener('DOMContentLoaded', function() {
     // Fields
     // ------------------------------------------------------------------
 
+    // Fields that depend on other settings (data-gmb-rule), beyond the layout
+    const fieldRules = {
+        // The "Show more" button: grid, masonry, list, and the badge window
+        'show-more': s => ['grid', 'masonry', 'list'].includes(s.layout)
+            || (s.layout === 'badge' && s.badgeClick === 'modal'),
+        // The overall rating: always in the badge, elsewhere with the summary
+        'summary-text': s => s.layout === 'badge' || s.showSummary,
+        // The logo in front of the summary (the badge has its own logo option)
+        'summary-logo': s => s.layout !== 'badge' && s.showSummary
+    };
+
     // Layout-specific options
     function updateLayoutFields() {
         const checked = form.querySelector('input[name="settings[layout]"]:checked');
-        const layout = checked ? checked.value : 'grid';
+        const badgeClick = form.querySelector('[name="settings[badge_click]"]');
+        const showSummary = form.querySelector('input[type="checkbox"][name="settings[show_summary]"]');
+        const state = {
+            layout: checked ? checked.value : 'grid',
+            badgeClick: badgeClick ? badgeClick.value : 'modal',
+            showSummary: showSummary ? showSummary.checked : true
+        };
+
         form.querySelectorAll('[data-gmb-layouts]').forEach(el => {
-            el.hidden = !el.dataset.gmbLayouts.split(' ').includes(layout);
+            el.hidden = !el.dataset.gmbLayouts.split(' ').includes(state.layout);
+        });
+        form.querySelectorAll('[data-gmb-rule]').forEach(el => {
+            const rule = fieldRules[el.dataset.gmbRule];
+            el.hidden = rule ? !rule(state) : false;
         });
     }
     updateLayoutFields();
@@ -257,7 +279,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (field.name === 'settings[categories][]' || field.hasAttribute('data-gmb-all-categories')) {
             syncAllCategories(field);
         }
-        if (field.name === 'settings[layout]') {
+        if (['settings[layout]', 'settings[badge_click]', 'settings[show_summary]'].includes(field.name)) {
             updateLayoutFields();
         }
 

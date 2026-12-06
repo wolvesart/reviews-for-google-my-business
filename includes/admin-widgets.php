@@ -1,6 +1,6 @@
 <?php
 /**
- * Reviews for Google My Business - Widgets tab (admin)
+ * Reviews for Google My Business - Widgets page (admin)
  * List, editor, save and live preview of the saved widgets
  */
 
@@ -112,18 +112,43 @@ function wgmbr_widget_shortcode($widget_id) {
 }
 
 /**
- * URL of the Widgets tab, or of a widget's editor
+ * URL of the Widgets page, or of a widget's editor
  *
  * @param int $widget_id
  * @return string
  */
 function wgmbr_widgets_url($widget_id = 0) {
-    $args = array('page' => WGMBR_SETTINGS_PAGE_SLUG);
+    $args = array('page' => WGMBR_WIDGETS_PAGE_SLUG);
     if ($widget_id) {
         $args['widget'] = (int) $widget_id;
     }
 
-    return add_query_arg($args, admin_url('admin.php')) . '#widgets';
+    return add_query_arg($args, admin_url('admin.php'));
+}
+
+/**
+ * Widgets page: list of the widgets, or the editor of one (?widget=N)
+ */
+function wgmbr_widgets_page() {
+    if (!current_user_can('manage_options')) {
+        wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'reviews-for-google-my-business'));
+    }
+
+    // Usable connection = a refresh token that can be decrypted
+    $has_token = wgmbr_get_token('wgmbr_refresh_token') !== '';
+
+    // The badge links (Google profile, "Leave a review") are fetched by the
+    // synchronization: on a site not synchronized since 1.3.0, fetch them here
+    // (at most once an hour if Google does not answer)
+    if ($has_token && !get_option('wgmbr_location_links') && !get_transient('wgmbr_location_links_retry')) {
+        set_transient('wgmbr_location_links_retry', 1, HOUR_IN_SECONDS);
+        $access_token = wgmbr_get_valid_access_token();
+        if ($access_token) {
+            wgmbr_maybe_refresh_location_links($access_token);
+        }
+    }
+
+    require_once WGMBR_PLUGIN_DIR . 'templates/widgets-page.php';
 }
 
 /**
@@ -201,7 +226,7 @@ function wgmbr_delete_widget_action() {
         wp_delete_post($widget_id, true);
     }
 
-    wp_safe_redirect(add_query_arg('status', 'widget_deleted', admin_url('admin.php?page=' . WGMBR_SETTINGS_PAGE_SLUG)) . '#widgets');
+    wp_safe_redirect(add_query_arg('status', 'widget_deleted', wgmbr_widgets_url()));
     exit;
 }
 add_action('admin_post_wgmbr_delete_widget', 'wgmbr_delete_widget_action');
