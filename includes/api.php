@@ -412,9 +412,10 @@ function wgmbr_refresh_access_token() {
 
     wgmbr_log_error('token_refresh', 'Failed: ' . $full_error, $body);
 
-    // Refresh token refused (revoked, or expired after 7 days in "Testing" mode)
-    if ($error === 'invalid_grant') {
-        wgmbr_record_token_failure();
+    // invalid_grant: refresh token refused (revoked, or expired after 7 days in "Testing" mode)
+    // invalid_client, deleted_client: Client ID or Client Secret refused
+    if (in_array($error, array('invalid_grant', 'invalid_client', 'deleted_client'), true)) {
+        wgmbr_record_token_failure($error);
     }
 
     return false;

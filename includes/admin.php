@@ -415,6 +415,12 @@ function wgmbr_save_credentials()
 
     update_option('wgmbr_redirect_uri', $redirect_uri);
 
+    // New credentials: forget the previous refusal until the next call to Google
+    $health = wgmbr_get_api_health();
+    if (isset($health['code']) && $health['code'] === 'client_invalid') {
+        delete_option('wgmbr_api_health');
+    }
+
     wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=credentials_saved'));
     exit;
 }

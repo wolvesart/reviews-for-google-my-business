@@ -3,7 +3,7 @@ Contributors: fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 Requires PHP: 8.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -193,6 +193,14 @@ Check the **Documentation** tab of the plugin first. For issues, use the WordPre
 5. Widget editor: choose a layout (grid, masonry, slider, list or badge) with a live preview.
 
 == Changelog ==
+
+= 1.3.1 =
+
+**Bug Fixes:**
+
+* When Google refuses the Client ID or the Client Secret, the plugin now says so and explains how to fix it, instead of reporting an expired connection. The setup checklist and the Documentation tab point to the credentials step.
+* Quotation marks are no longer displayed as `&quot;` in the connection error message.
+* The Client Secret field asks the browser not to fill in a saved password, which could replace the secret when saving the credentials.
 
 = 1.3.0 =
 
@@ -454,6 +462,9 @@ Check the **Documentation** tab of the plugin first. For issues, use the WordPre
 * Fixed review card width in slider mode
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Clearer error message when Google refuses the Client ID or the Client Secret, and protection of the secret field against browser autofill.
 
 = 1.3.0 =
 Major update: saved widgets with five layouts and a live preview, automatic synchronization of your reviews, stronger security (REST API closed, libsodium encryption, OAuth PKCE) and full keyboard and screen reader support. Your current shortcodes keep working. Recommended for all users.

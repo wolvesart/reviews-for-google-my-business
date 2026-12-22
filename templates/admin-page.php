@@ -133,6 +133,7 @@ if (!defined('ABSPATH')) {
                                                 <input type="password"
                                                        name="wgmbr_client_secret"
                                                        id="wgmbr_client_secret"
+                                                       autocomplete="new-password"
                                                        class="regular-text"
                                                        value=""
                                                        placeholder="<?php echo wgmbr_has_client_secret() ? esc_attr__('••••••••••••••••', 'reviews-for-google-my-business') : esc_attr__('GOCSPX-xxxxxxxxxxxx', 'reviews-for-google-my-business'); ?>"

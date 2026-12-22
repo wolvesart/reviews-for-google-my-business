@@ -175,6 +175,30 @@ function wgmbr_get_reconnect_message() {
 }
 
 /**
+ * Message shown when Google refuses the Client ID or the Client Secret
+ *
+ * @return string
+ */
+function wgmbr_get_client_invalid_message() {
+    return __('Google refused the Client ID or the Client Secret: the secret was probably deleted, disabled or replaced in Google Cloud. Open your OAuth client in Google Cloud, copy a valid Client Secret, then save it in "Edit API credentials".', 'reviews-for-google-my-business');
+}
+
+/**
+ * Message matching the reason why no access token could be obtained
+ *
+ * @return string
+ */
+function wgmbr_get_token_failure_message() {
+    $health = wgmbr_get_api_health();
+
+    if (isset($health['code']) && $health['code'] === 'client_invalid') {
+        return wgmbr_get_client_invalid_message();
+    }
+
+    return wgmbr_get_reconnect_message();
+}
+
+/**
  * Remember the last answer Google gave to an API call (drives the checklist)
  *
  * @param int $status_code HTTP status
@@ -193,13 +217,17 @@ function wgmbr_record_api_health($status_code, $body, $service) {
 }
 
 /**
- * Remember that the stored refresh token was refused by Google
+ * Remember why Google refused to renew the access token
+ *
+ * @param string $error OAuth error code returned by Google
  */
-function wgmbr_record_token_failure() {
+function wgmbr_record_token_failure($error = 'invalid_grant') {
+    $client_invalid = $error !== 'invalid_grant';
+
     update_option('wgmbr_api_health', array(
         'status' => 'error',
-        'code' => 'token_expired',
-        'message' => wgmbr_get_reconnect_message(),
+        'code' => $client_invalid ? 'client_invalid' : 'token_expired',
+        'message' => $client_invalid ? wgmbr_get_client_invalid_message() : wgmbr_get_reconnect_message(),
         'service' => 'oauth2.googleapis.com',
         'action_url' => '',
         'time' => time(),
@@ -236,17 +264,20 @@ function wgmbr_get_setup_steps() {
     $api_ok = $health && $health['status'] === 'ok';
     $last_sync = get_option('wgmbr_last_sync', array());
     $token_broken = in_array($health_code, array('token_expired', 'unauthenticated'), true);
+    $client_invalid = $has_credentials && $health_code === 'client_invalid';
 
     $steps = array();
 
     $steps[] = array(
         'id' => 'credentials',
         'label' => __('Google Cloud project and OAuth client created, credentials saved', 'reviews-for-google-my-business'),
-        'status' => $has_credentials ? 'done' : 'todo',
-        'hint' => __('Follow steps 1 to 4 of the Documentation, then paste the Client ID and Client Secret in the plugin.', 'reviews-for-google-my-business'),
+        'status' => $client_invalid ? 'error' : ($has_credentials ? 'done' : 'todo'),
+        'hint' => $client_invalid
+            ? $health['message']
+            : __('Follow steps 1 to 4 of the Documentation, then paste the Client ID and Client Secret in the plugin.', 'reviews-for-google-my-business'),
         'link_url' => '#wgmbr-card-credentials',
         'link_label' => __('Enter the credentials', 'reviews-for-google-my-business'),
-        'guide_step' => 1,
+        'guide_step' => $client_invalid ? 4 : 1,
     );
 
     $steps[] = array(
@@ -459,7 +490,7 @@ function wgmbr_get_doc_steps_status($steps = null) {
     $doc = array();
 
     // 1. Cloud project: it exists once an OAuth client was created in it
-    $doc[1] = $status($credentials['status'] === 'done' ? 'done' : 'todo');
+    $doc[1] = $status($credentials['status'] === 'todo' ? 'todo' : 'done');
 
     // 2. Access request: only Google's answer is visible
     if ($approved['status'] === 'done') {
@@ -485,7 +516,12 @@ function wgmbr_get_doc_steps_status($steps = null) {
     // 4. OAuth client and credentials saved in the plugin
     $doc[4] = $credentials['status'] === 'done'
         ? $status('done')
-        : $status('todo', '', $credentials['link_url'], $credentials['link_label']);
+        : $status(
+            $credentials['status'],
+            $credentials['status'] === 'error' ? $credentials['hint'] : '',
+            $credentials['link_url'],
+            $credentials['link_label']
+        );
 
     // 5. APIs enabled (known once Google answered a call)
     if ($apis['status'] === 'error') {

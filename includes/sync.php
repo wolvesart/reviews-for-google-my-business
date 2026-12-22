@@ -161,7 +161,8 @@ function wgmbr_do_sync() {
     if (!$access_token) {
         return array(
             'error' => true,
-            'message' => esc_html(wgmbr_get_reconnect_message()),
+            // Raw text: every screen escapes it, or inserts it as text
+            'message' => wgmbr_get_token_failure_message(),
         );
     }
 
