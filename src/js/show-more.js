@@ -39,6 +39,8 @@ function initShowMore(grid, options = {}) {
             atts = JSON.parse(grid.dataset.atts || '{}');
         } catch (e) { /* no attributes */ }
         Object.keys(atts).forEach(key => formData.append('atts[' + key + ']', atts[key]));
+        // Signature of these attributes, checked by the server
+        formData.append('sig', grid.dataset.sig || '');
         shownIds.forEach(id => formData.append('exclude[]', id));
 
         return fetch(wgmbrFront.ajaxUrl, {

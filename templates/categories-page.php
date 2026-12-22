@@ -97,3 +97,4 @@ if (is_wp_error($wgmbr_categories)) {
 
         </div>
     </div>
+</div>

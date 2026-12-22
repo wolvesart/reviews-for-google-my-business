@@ -18,8 +18,8 @@ if (!defined('ABSPATH')) {
     <div class="gmb-container full-screen">
         <?php if (isset($data['error']) && $data['error']): ?>
             <div class="title">
-                <h2><?php esc_html_e('Before start', 'reviews-for-google-my-business'); ?></h2>
-                <p><?php esc_html_e('Before start, go to the Configuration page to connect your account Google Cloud Console', 'reviews-for-google-my-business'); ?></p>
+                <h2><?php esc_html_e('Before you start', 'reviews-for-google-my-business'); ?></h2>
+                <p><?php esc_html_e('Open the Configuration page to connect your Google account.', 'reviews-for-google-my-business'); ?></p>
             </div>
             <div class="card">
                 <p><?php echo esc_html($data['message']); ?></p>
@@ -32,7 +32,7 @@ if (!defined('ABSPATH')) {
                 <p>
                     <a href="<?php echo esc_url(admin_url('admin.php?page=wgmbr-settings')); ?>"
                        class="button button-primary">
-                        <?php esc_html_e('Configure authentification', 'reviews-for-google-my-business'); ?>
+                        <?php esc_html_e('Configure authentication', 'reviews-for-google-my-business'); ?>
                     </a>
                 </p>
             </div>
@@ -123,7 +123,7 @@ if (!defined('ABSPATH')) {
                                        class="gmb-job-input"
                                        data-post-id="<?php echo esc_attr($wgmbr_parsed->post_id); ?>"
                                        value="<?php echo esc_attr($wgmbr_parsed->job); ?>"
-                                       placeholder="Ex: Web Developer">
+                                       placeholder="<?php esc_attr_e('E.g. Web Developer', 'reviews-for-google-my-business'); ?>">
                             </label>
                         </td>
                         <td>

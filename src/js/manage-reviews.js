@@ -38,13 +38,14 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.reload();
           }, 2000);
         } else {
-          resultDiv.innerHTML = '<div class="gmb-notice error"><p> ' + (data.data?.message || wgmbrManage.i18n.errorSyncing) + '</p></div>';
+          // The message may quote Google's answer: always inserted as text
+          showSyncError(resultDiv, data.data?.message || wgmbrManage.i18n.errorSyncing);
           button.disabled = false;
           button.textContent = originalText;
         }
       })
       .catch(error => {
-        resultDiv.innerHTML = '<div class="gmb-notice error"><p>' + wgmbrManage.i18n.networkError + ' ' + error.message + '</p></div>';
+        showSyncError(resultDiv, wgmbrManage.i18n.networkError + ' ' + error.message);
         button.disabled = false;
         button.textContent = originalText;
       });
@@ -213,6 +214,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+// Error notice of the synchronization, built without innerHTML
+function showSyncError(container, message) {
+  const notice = document.createElement('div');
+  const text = document.createElement('p');
+  notice.className = 'gmb-notice error';
+  text.textContent = message;
+  notice.appendChild(text);
+  container.replaceChildren(notice);
+}
 
 // Ticked categories first (as rendered by the server), each group in
 // alphabetical order. Done after saving, not on each tick: a box must not

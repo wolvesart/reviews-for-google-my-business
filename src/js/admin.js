@@ -125,7 +125,7 @@ window.refreshLocations = function() {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                window.location.href = wgmbrAdmin.settingsUrl + '&status=success&auto_fetch=1';
+                window.location.href = wgmbrAdmin.settingsUrl + '&status=locations_refreshed#wgmbr-card-location';
             } else {
                 alert(wgmbrAdmin.i18n.errorFetchingLocations + ' ' + (data.data?.message || wgmbrAdmin.i18n.unknownError));
                 button.disabled = false;
@@ -351,6 +351,37 @@ function wgmbrCopyFeedback(btn, ok) {
         }
     }, 2000);
 }
+
+/**
+ * Manual end of the Google connection: only the code and the state are taken
+ * from the pasted address. The "scope" parameter holds a URL, which is what
+ * makes some server firewalls (ModSecurity) block the regular return.
+ */
+document.addEventListener('submit', function(event) {
+    const form = event.target.closest('[data-gmb-manual-oauth]');
+    if (!form) return;
+
+    const field = form.querySelector('#wgmbr-callback-url');
+    const error = form.querySelector('#wgmbr-callback-url-error');
+    const query = field.value.trim().replace(/^[^?]*\?/, '').replace(/#.*$/, '');
+    const params = new URLSearchParams(query);
+    const code = params.get('code');
+    const state = params.get('state');
+
+    if (!code || !state) {
+        event.preventDefault();
+        error.textContent = wgmbrAdmin.i18n.invalidCallbackUrl;
+        field.setAttribute('aria-invalid', 'true');
+        field.focus();
+        return;
+    }
+
+    error.textContent = '';
+    field.removeAttribute('aria-invalid');
+    form.elements.wgmbr_oauth_code.value = code;
+    form.elements.wgmbr_oauth_state.value = state;
+});
+
 // Temporary notices ("Widget deleted"): fade out after a few seconds, and
 // drop the status from the URL so a reload does not show them again
 document.addEventListener('DOMContentLoaded', function() {

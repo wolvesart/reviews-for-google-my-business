@@ -37,7 +37,7 @@ define('WGMBR_CATEGORIES_PAGE_SLUG', 'wgmbr-categories');
 // API Configuration
 define('WGMBR_API_PAGE_SIZE', 100);
 define('WGMBR_API_SORT_ORDER', 'updateTime desc');
-define('WGMBR_API_MAX_PAGES', 10);
+define('WGMBR_API_MAX_PAGES', 50); // Safety limit of a synchronization (pages of reviews)
 define('WGMBR_API_TIMEOUT', 15);
 
 // Default limits
@@ -151,14 +151,14 @@ class WGMBR_Plugin {
         // Build photo path
         $upload_dir = wp_upload_dir();
         $gmb_dir = $upload_dir['basedir'] . '/gmb-reviews';
-        $sanitized_id = sanitize_file_name($review_id);
-        $filename = 'profile-' . $sanitized_id . '.jpg';
-        $filepath = $gmb_dir . '/' . $filename;
+        $basename = $gmb_dir . '/profile-' . sanitize_file_name($review_id);
 
-        // Delete photo file if it exists
-        if (file_exists($filepath)) {
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Direct file operation needed for cleanup
-            unlink($filepath);
+        // WebP since 1.3.0; JPG or PNG on servers without WebP support and for
+        // photos saved by older versions (see wgmbr_download_profile_photo)
+        foreach (array('webp', 'jpg', 'png', 'tmp') as $extension) {
+            if (file_exists($basename . '.' . $extension)) {
+                wp_delete_file($basename . '.' . $extension);
+            }
         }
     }
 

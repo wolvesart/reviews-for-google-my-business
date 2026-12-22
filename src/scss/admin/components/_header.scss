@@ -11,6 +11,12 @@
   background-size: contain;
   background-repeat: no-repeat;
 
+  // Tabs (settings page) stick to the header: margins do not collapse in the
+  // flex .gmb-wrap, and .gmb-sidebar only makes up for the container's one
+  &:has(+ .gmb-container > .gmb-sidebar) {
+    margin-bottom: 0;
+  }
+
   .gmb-logo {
     flex-shrink: 0;
 

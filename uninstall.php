@@ -13,6 +13,27 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // ============================================================================
+// GOOGLE AUTHORIZATION
+// ============================================================================
+
+// Revoke the grant at Google before the tokens are deleted (best effort):
+// otherwise the refresh token stays valid although nothing uses it anymore.
+// helpers.php only declares functions (token decryption).
+require_once __DIR__ . '/includes/helpers.php';
+
+$wgmbr_token = wgmbr_get_token('wgmbr_refresh_token');
+if ($wgmbr_token === '') {
+    $wgmbr_token = wgmbr_get_token('wgmbr_access_token');
+}
+
+if ($wgmbr_token !== '') {
+    wp_remote_post('https://oauth2.googleapis.com/revoke', array(
+        'body' => array('token' => $wgmbr_token),
+        'timeout' => 5,
+    ));
+}
+
+// ============================================================================
 // OPTIONS
 // ============================================================================
 
@@ -48,6 +69,7 @@ $wgmbr_options = array(
     'wgmbr_locations_cache_version',
     'wgmbr_api_health',
     'wgmbr_photos_webp',
+    'wgmbr_autoload_fixed',
     // Widgets
     'wgmbr_default_widget_id',
     'wgmbr_default_widget_lock',

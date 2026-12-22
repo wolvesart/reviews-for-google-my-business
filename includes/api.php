@@ -291,7 +291,7 @@ add_action('admin_post_wgmbr_connect', 'wgmbr_start_oauth');
  */
 function wgmbr_store_token_expiry($body) {
     $expires_in = isset($body['expires_in']) ? absint($body['expires_in']) : 0;
-    update_option('wgmbr_token_expires', time() + ($expires_in > 0 ? $expires_in : HOUR_IN_SECONDS));
+    update_option('wgmbr_token_expires', time() + ($expires_in > 0 ? $expires_in : HOUR_IN_SECONDS), false);
 }
 
 /**
@@ -402,7 +402,6 @@ function wgmbr_refresh_access_token() {
     if (is_array($body) && !empty($body['access_token'])) {
         wgmbr_store_token('wgmbr_access_token', $body['access_token']);
         wgmbr_store_token_expiry($body);
-        delete_option('wgmbr_last_token_error'); // Clear previous error
         return true;
     }
 
@@ -412,7 +411,6 @@ function wgmbr_refresh_access_token() {
     $full_error = $error . ': ' . $error_desc;
 
     wgmbr_log_error('token_refresh', 'Failed: ' . $full_error, $body);
-    update_option('wgmbr_last_token_error', $full_error);
 
     // Refresh token refused (revoked, or expired after 7 days in "Testing" mode)
     if ($error === 'invalid_grant') {
@@ -515,39 +513,62 @@ function wgmbr_list_locations($account_id) {
     // We only request name and title, the essential fields
     $read_mask = 'name,title';
 
-    $api_url = add_query_arg(array(
-        'readMask' => $read_mask,
-        'pageSize' => WGMBR_API_PAGE_SIZE
-    ), 'https://mybusinessbusinessinformation.googleapis.com/v1/' . $account_id . '/locations');
+    // Google returns at most 100 locations per page: follow the next pages
+    // (accounts with many locations), within a safety limit
+    $locations = array();
+    $page_token = '';
+    $page_count = 0;
 
-    $response = wp_remote_get($api_url, array(
-        'headers' => array(
-            'Authorization' => 'Bearer ' . $access_token,
-            'Content-Type' => 'application/json'
-        ),
-        'timeout' => WGMBR_API_TIMEOUT
-    ));
+    do {
+        $page_count++;
 
-    if (is_wp_error($response)) {
-        return array('error' => true, 'message' => $response->get_error_message());
-    }
+        $params = array(
+            'readMask' => $read_mask,
+            'pageSize' => WGMBR_API_PAGE_SIZE,
+        );
+        if ($page_token !== '') {
+            $params['pageToken'] = rawurlencode($page_token);
+        }
 
-    $status_code = wp_remote_retrieve_response_code($response);
-    $body = json_decode(wp_remote_retrieve_body($response), true);
+        $api_url = add_query_arg($params, 'https://mybusinessbusinessinformation.googleapis.com/v1/' . $account_id . '/locations');
 
-    wgmbr_record_api_health($status_code, $body, 'mybusinessbusinessinformation.googleapis.com');
+        $response = wp_remote_get($api_url, array(
+            'headers' => array(
+                'Authorization' => 'Bearer ' . $access_token,
+                'Content-Type' => 'application/json'
+            ),
+            'timeout' => WGMBR_API_TIMEOUT
+        ));
 
-    // Add status code for debugging
-    if ($status_code !== 200) {
-        $body['http_status'] = $status_code;
-    }
+        if (is_wp_error($response)) {
+            return array('error' => true, 'message' => $response->get_error_message());
+        }
 
-    // Cache for 1 hour if successful
-    if ($status_code === 200 && !isset($body['error'])) {
-        set_transient($cache_key, $body, WGMBR_CACHE_DURATION);
-    }
+        $status_code = wp_remote_retrieve_response_code($response);
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        $body = is_array($body) ? $body : array();
 
-    return $body;
+        wgmbr_record_api_health($status_code, $body, 'mybusinessbusinessinformation.googleapis.com');
+
+        if ($status_code !== 200 || isset($body['error'])) {
+            // Add status code for debugging
+            $body['http_status'] = $status_code;
+            return $body;
+        }
+
+        if (isset($body['locations']) && is_array($body['locations'])) {
+            $locations = array_merge($locations, $body['locations']);
+        }
+
+        $page_token = isset($body['nextPageToken']) ? (string) $body['nextPageToken'] : '';
+    } while ($page_token !== '' && $page_count < WGMBR_API_MAX_PAGES);
+
+    $result = array('locations' => $locations);
+
+    // Cache for 1 hour
+    set_transient($cache_key, $result, WGMBR_CACHE_DURATION);
+
+    return $result;
 }
 
 // ============================================================================
@@ -598,7 +619,8 @@ function wgmbr_api_call_with_retry($callback, $args = array(), $max_retries = 2)
             if ($retry_count > 0) {
                 wgmbr_log_error('api_retry', 'API call completed after ' . $retry_count . ' retries', array(
                     'callback' => is_array($callback) ? $callback[1] : (string) $callback,
-                    'final_result' => $result
+                    // Never the result itself: on success it holds a page of reviews
+                    'success' => empty($result['error']),
                 ), 'info');
             }
             return $result;
@@ -767,6 +789,90 @@ function wgmbr_fetch_reviews() {
 // ============================================================================
 
 /**
+ * Completes the OAuth flow: checks the state (single use), then exchanges the
+ * authorization code for tokens. Capability checks are up to the caller.
+ *
+ * @param string $received_state State sent back by Google
+ * @param string $code Authorization code sent back by Google
+ * @return string 'success', 'invalid_state', 'no_code' or 'token_exchange_failed'
+ */
+function wgmbr_complete_oauth($received_state, $code) {
+    $stored = get_transient(wgmbr_oauth_state_key());
+    $stored_state = (is_array($stored) && isset($stored['state'])) ? (string) $stored['state'] : '';
+    $code_verifier = (is_array($stored) && isset($stored['verifier'])) ? (string) $stored['verifier'] : '';
+
+    // Single-use: deleted whether it matches or not
+    delete_transient(wgmbr_oauth_state_key());
+
+    if (empty($received_state) || empty($stored_state) || empty($code_verifier) || !hash_equals($stored_state, $received_state)) {
+        wgmbr_log_error('oauth_callback', 'Invalid state parameter - possible CSRF attack attempt');
+        return 'invalid_state';
+    }
+
+    if (empty($code)) {
+        return 'no_code';
+    }
+
+    if (!wgmbr_exchange_code_for_token($code, $code_verifier)) {
+        return 'token_exchange_failed';
+    }
+
+    // Automatically fetch accounts and locations after authentication
+    wgmbr_auto_fetch_accounts_and_locations();
+
+    return 'success';
+}
+
+/**
+ * Redirects to the settings page with the result of wgmbr_complete_oauth()
+ *
+ * @param string $result
+ */
+function wgmbr_redirect_after_oauth($result) {
+    $query = $result === 'success' ? '&status=success&auto_fetch=1' : '&status=error&debug=' . rawurlencode($result) . '#wgmbr-card-oauth';
+    wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings' . $query));
+    exit;
+}
+
+/**
+ * Message of a failed connection, from the "debug" code in the settings URL
+ *
+ * @param string $code Result of wgmbr_complete_oauth()
+ * @return string Empty for an unknown code
+ */
+function wgmbr_get_oauth_error_message($code) {
+    $messages = array(
+        'invalid_state' => __('This connection attempt has expired or was already used. Click the connection button again, then paste the new address within 10 minutes.', 'reviews-for-google-my-business'),
+        'no_code' => __('Google did not send an authorization code. Start the connection again and approve the access.', 'reviews-for-google-my-business'),
+        'token_exchange_failed' => __('Google refused the authorization code, or could not be reached. Start the connection again; if it still fails, check the Client ID, the Client Secret and the redirect URI.', 'reviews-for-google-my-business'),
+    );
+
+    return isset($messages[$code]) ? $messages[$code] : '';
+}
+
+/**
+ * Manual end of the OAuth flow, when the server blocks the return from Google
+ *
+ * Some firewalls (ModSecurity) refuse the callback because its "scope"
+ * parameter contains a URL. The admin pastes the blocked address in the
+ * settings page: admin.js extracts the code and the state, the only values
+ * sent here. Same state and PKCE checks as the regular callback.
+ */
+function wgmbr_manual_oauth_callback() {
+    if (!current_user_can('manage_options')) {
+        wp_die(esc_html__('You do not have sufficient permissions.', 'reviews-for-google-my-business'), '', array('response' => 403));
+    }
+
+    check_admin_referer('wgmbr_manual_oauth', 'wgmbr_manual_oauth_nonce');
+
+    $state = isset($_POST['wgmbr_oauth_state']) ? sanitize_text_field(wp_unslash($_POST['wgmbr_oauth_state'])) : '';
+    $code = isset($_POST['wgmbr_oauth_code']) ? sanitize_text_field(wp_unslash($_POST['wgmbr_oauth_code'])) : '';
+
+    wgmbr_redirect_after_oauth(wgmbr_complete_oauth($state, $code));
+}
+add_action('admin_post_wgmbr_manual_oauth', 'wgmbr_manual_oauth_callback');
+
+/**
  * Handles OAuth callback from Google
  *
  * SECURITY NOTE: This function uses OAuth 2.0 state parameter for CSRF protection
@@ -811,15 +917,12 @@ function wgmbr_handle_oauth_callback() {
     // The state parameter is OAuth's equivalent of a nonce
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state parameter validated below per RFC 6749
     $received_state = isset($_GET['state']) ? sanitize_text_field(wp_unslash($_GET['state'])) : '';
-    $stored = get_transient(wgmbr_oauth_state_key());
-    $stored_state = (is_array($stored) && isset($stored['state'])) ? (string) $stored['state'] : '';
-    $code_verifier = (is_array($stored) && isset($stored['verifier'])) ? (string) $stored['verifier'] : '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth code validated via state parameter and HTTPS token exchange
+    $code = isset($_GET['code']) ? sanitize_text_field(wp_unslash($_GET['code'])) : '';
 
-    // Verify state parameter matches and exists
-    if (empty($received_state) || empty($stored_state) || empty($code_verifier) || !hash_equals($stored_state, $received_state)) {
-        // Delete potentially compromised state
-        delete_transient(wgmbr_oauth_state_key());
-        wgmbr_log_error('oauth_callback', 'Invalid state parameter - possible CSRF attack attempt');
+    $result = wgmbr_complete_oauth($received_state, $code);
+
+    if ($result === 'invalid_state') {
         wp_die(
             esc_html__('Security validation failed. The OAuth state parameter is invalid. This may indicate a CSRF attack or an expired authorization attempt.', 'reviews-for-google-my-business'),
             esc_html__('OAuth Security Error', 'reviews-for-google-my-business'),
@@ -827,39 +930,7 @@ function wgmbr_handle_oauth_callback() {
         );
     }
 
-    // State is valid, delete it (single-use token)
-    delete_transient(wgmbr_oauth_state_key());
-
-    // SECURITY CHECK 3: Process authorization code
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth code validated via state parameter and HTTPS token exchange
-    if (isset($_GET['code'])) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Sanitized and validated via OAuth flow
-        $code = sanitize_text_field(wp_unslash($_GET['code']));
-
-        // Additional validation: code should not be empty
-        if (empty($code)) {
-            wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=error&debug=empty_code'));
-            exit;
-        }
-
-        $success = wgmbr_exchange_code_for_token($code, $code_verifier);
-
-        if ($success) {
-            // Automatically fetch accounts and locations after authentication
-            wgmbr_auto_fetch_accounts_and_locations();
-            wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=success&auto_fetch=1'));
-        } else {
-            // Debug: save error to view it
-            update_option('wgmbr_last_error', 'Failed to exchange token');
-            wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=error&debug=token_exchange_failed'));
-        }
-        exit;
-    } else {
-        // Debug: no code received
-        update_option('wgmbr_last_error', 'No authorization code received');
-        wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=error&debug=no_code'));
-        exit;
-    }
+    wgmbr_redirect_after_oauth($result);
 }
 // admin_init only: the redirect URI targets admin.php, so the callback never
 // fires on front-end requests (the default init hook ran on every request)
@@ -906,7 +977,7 @@ function wgmbr_auto_fetch_accounts_and_locations() {
     }
 
     // Save available locations
-    update_option('wgmbr_available_locations', $locations_data);
+    update_option('wgmbr_available_locations', $locations_data, false);
 }
 
 // ============================================================================

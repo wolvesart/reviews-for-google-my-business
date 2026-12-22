@@ -10,6 +10,5 @@ mix
     .js('src/js/show-more.js', 'js')
     .js('src/js/admin.js', 'js')
     .js('src/js/widget-editor.js', 'js')
-    .js('src/js/categories.js', 'js')
     .js('src/js/manage-reviews.js', 'js')
     .setPublicPath('assets');

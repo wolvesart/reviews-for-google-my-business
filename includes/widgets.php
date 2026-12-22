@@ -375,6 +375,27 @@ function wgmbr_resolve_widget_settings($atts) {
     return $settings;
 }
 
+/**
+ * Signature of the shortcode attributes of a widget, printed next to them in
+ * the page and sent back by the "Show more" button. Based on the WordPress
+ * salts, not on time: it stays valid in pages kept in a page cache.
+ *
+ * @param int $widget_id
+ * @param array $overrides 'overrides' of wgmbr_resolve_widget_settings()
+ * @return string
+ */
+function wgmbr_sign_widget_overrides($widget_id, $overrides) {
+    $values = array();
+    foreach (array('limit', 'order', 'category', 'show_summary') as $key) {
+        if (isset($overrides[$key])) {
+            // Same cleaning as the AJAX handler applies to what it receives
+            $values[$key] = sanitize_text_field((string) $overrides[$key]);
+        }
+    }
+
+    return wp_hash('wgmbr_widget|' . (int) $widget_id . '|' . wp_json_encode($values), 'nonce');
+}
+
 // ============================================================================
 // REVIEWS QUERY
 // ============================================================================

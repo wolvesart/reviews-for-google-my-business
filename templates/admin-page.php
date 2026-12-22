@@ -41,8 +41,36 @@ if (!defined('ABSPATH')) {
             <div class="gmb-tab-content active" data-tab-content="configuration">
                 <div class="section row">
                     <div class="card-list">
+                        <?php
+                        // Result of the last action (the admin-post handlers redirect here with ?status=…)
+                        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only, matched against a fixed list of messages
+                        $wgmbr_status = isset($_GET['status']) ? sanitize_key(wp_unslash($_GET['status'])) : '';
+                        $wgmbr_status_messages = array(
+                            'credentials_saved' => __('Credentials saved.', 'reviews-for-google-my-business'),
+                            'success' => __('Google account connected.', 'reviews-for-google-my-business'),
+                            'revoked' => __('Access revoked.', 'reviews-for-google-my-business'),
+                            'location_saved' => __('Location saved.', 'reviews-for-google-my-business'),
+                            'locations_refreshed' => __('Location list refreshed.', 'reviews-for-google-my-business'),
+                            'sync_saved' => __('Synchronization settings saved.', 'reviews-for-google-my-business'),
+                        );
+                        // Shown in the card the action belongs to, then hidden (admin.js)
+                        $wgmbr_status_notice = function ($statuses) use ($wgmbr_status, $wgmbr_status_messages) {
+                            if (in_array($wgmbr_status, $statuses, true) && isset($wgmbr_status_messages[$wgmbr_status])) {
+                                echo '<div class="gmb-notice success" role="status" data-gmb-autohide><p>' . esc_html($wgmbr_status_messages[$wgmbr_status]) . '</p></div>';
+                            }
+                        };
+                        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only
+                        $wgmbr_has_oauth_error = isset($_GET['debug']) && wgmbr_get_oauth_error_message(sanitize_key(wp_unslash($_GET['debug']))) !== '';
+                        ?>
+                        <?php if ($wgmbr_status === 'error' && !$wgmbr_has_oauth_error): ?>
+                            <div class="gmb-notice error" role="alert">
+                                <p><?php esc_html_e('The settings could not be saved. Please try again.', 'reviews-for-google-my-business'); ?></p>
+                            </div>
+                        <?php endif; ?>
+
                         <div class="card" id="wgmbr-card-credentials">
                             <h2><?php esc_html_e('1. Google API Configuration', 'reviews-for-google-my-business'); ?></h2>
+                            <?php $wgmbr_status_notice(array('credentials_saved')); ?>
 
                             <?php if (!is_ssl() && !(defined('WP_DEBUG') && WP_DEBUG) && (!isset($_SERVER['REMOTE_ADDR']) || !in_array(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])), array('127.0.0.1', '::1'), true))): ?>
                                 <div class="gmb-notice error">
@@ -151,6 +179,7 @@ if (!defined('ABSPATH')) {
 
                         <div class="card" id="wgmbr-card-oauth">
                             <h2><?php esc_html_e('2. Google My Business OAuth Authentication', 'reviews-for-google-my-business'); ?></h2>
+                            <?php $wgmbr_status_notice(array('success', 'revoked')); ?>
 
                             <?php if (!$has_credentials): ?>
                                 <div class="gmb-notice warning">
@@ -180,10 +209,47 @@ if (!defined('ABSPATH')) {
                                     </a>
                                 </div>
                             <?php endif; ?>
+
+                            <?php if ($has_credentials): ?>
+                                <?php
+                                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only, matched against a fixed list of messages
+                                $wgmbr_oauth_error = isset($_GET['debug']) ? wgmbr_get_oauth_error_message(sanitize_key(wp_unslash($_GET['debug']))) : '';
+                                ?>
+                                <?php if ($wgmbr_oauth_error !== ''): ?>
+                                    <div class="gmb-notice error" role="alert">
+                                        <p><?php echo esc_html($wgmbr_oauth_error); ?></p>
+                                    </div>
+                                <?php endif; ?>
+
+                                <!-- Fallback when a server firewall blocks the return from Google -->
+                                <details class="accordion-details" id="wgmbr-manual-oauth">
+                                    <summary><?php esc_html_e('Error 406 or 403 when returning from Google?', 'reviews-for-google-my-business'); ?></summary>
+                                    <p><?php esc_html_e('The firewall of your hosting probably blocked the return to your site. Copy the full address of the error page from the address bar of your browser, come back here and paste it below within 10 minutes.', 'reviews-for-google-my-business'); ?></p>
+                                    <form method="post" data-gmb-manual-oauth
+                                          action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                                        <?php wp_nonce_field('wgmbr_manual_oauth', 'wgmbr_manual_oauth_nonce'); ?>
+                                        <input type="hidden" name="action" value="wgmbr_manual_oauth">
+                                        <input type="hidden" name="wgmbr_oauth_state" value="">
+                                        <input type="hidden" name="wgmbr_oauth_code" value="">
+                                        <div class="inline-field">
+                                            <label for="wgmbr-callback-url"><?php esc_html_e('Address of the error page', 'reviews-for-google-my-business'); ?></label>
+                                            <?php // No name attribute: the address itself must not be sent, the firewall would block it again ?>
+                                            <input type="text" id="wgmbr-callback-url" class="regular-text code"
+                                                   autocomplete="off" spellcheck="false" required
+                                                   aria-describedby="wgmbr-callback-url-error">
+                                            <button type="submit" class="button button-primary">
+                                                <?php esc_html_e('Complete the connection', 'reviews-for-google-my-business'); ?>
+                                            </button>
+                                        </div>
+                                        <p id="wgmbr-callback-url-error" role="alert"></p>
+                                    </form>
+                                </details>
+                            <?php endif; ?>
                         </div>
 
                         <div class="card" id="wgmbr-card-location">
                             <h2><?php esc_html_e('3. Select your location', 'reviews-for-google-my-business'); ?></h2>
+                            <?php $wgmbr_status_notice(array('location_saved', 'locations_refreshed')); ?>
                             <?php if ($has_token && !empty($available_locations)): ?>
                                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                                     <?php wp_nonce_field('wgmbr_save_location', 'wgmbr_location_nonce'); ?>
@@ -258,6 +324,7 @@ if (!defined('ABSPATH')) {
 
                         <div class="card" id="wgmbr-auto-sync">
                             <h2><?php esc_html_e('5. Automatic synchronization', 'reviews-for-google-my-business'); ?></h2>
+                            <?php $wgmbr_status_notice(array('sync_saved')); ?>
                             <p><?php esc_html_e('New, edited and deleted Google reviews are mirrored on your site automatically. Job titles and categories you assigned are kept.', 'reviews-for-google-my-business'); ?></p>
 
                             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

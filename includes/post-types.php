@@ -124,26 +124,6 @@ add_action('init', 'wgmbr_register_category_taxonomy', 1); // Priority 1: Regist
 // ============================================================================
 
 /**
- * Récupère tous les avis avec filtrage optionnel par catégorie
- *
- * @param array $args Arguments de WP_Query
- * @return WP_Query
- */
-function wgmbr_get_reviews($args = array()) {
-    $defaults = array(
-        'post_type'      => 'wgmbr_review',
-        'post_status'    => 'publish',
-        'posts_per_page' => 50,
-        'orderby'        => 'date',
-        'order'          => 'DESC',
-    );
-
-    $args = wp_parse_args($args, $defaults);
-
-    return new WP_Query($args);
-}
-
-/**
  * Convertit le format de notation GMB en numérique
  *
  * @param string $star_rating Format API Google (ONE, TWO, THREE, FOUR, FIVE)

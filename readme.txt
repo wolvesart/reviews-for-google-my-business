@@ -1,8 +1,8 @@
 === Reviews for Google My Business ===
-Contributors: @fanny8p
+Contributors: fanny8p
 Tags: google reviews, testimonials, google my business, reviews, social proof
 Requires at least: 6.8
-Tested up to: 7.0
+Tested up to: 7.2
 Stable tag: 1.3.0
 Requires PHP: 8.0
 License: GPL v2 or later
@@ -16,7 +16,7 @@ Display Google My Business reviews on your website for free. Improve credibility
 
 Unlike other plugins that limit you to 5-10 reviews or hide features behind paywalls, Reviews for Google My Business is 100% free forever with no premium upsells.
 
-**Before start**
+**Before you start**
 
 Follow the guide in the plugin's "Documentation" tab to give the plugin access to your reviews: about 20 minutes of work. Google must also approve your API access request, which takes up to 14 days, and your Business Profile must have been verified for more than 60 days. A checklist ticks itself as you progress, and a ready-to-use prompt lets an AI assistant that can act in your browser do the Google Cloud steps with you.
 
@@ -87,7 +87,7 @@ Each widget has its own style, set in the **Style** tab of the widget editor:
 
 * OAuth 2.0 authentication (industry standard)
 * Encrypted credential storage
-* WordPress nonce verification on all actions
+* WordPress nonce verification on every action that changes something (the public "Show more" button only reads reviews: its request is signed instead, so it keeps working on cached pages)
 * CSRF protection with state parameters
 * Input sanitization and output escaping
 * Prepared SQL statements
@@ -111,8 +111,8 @@ This plugin connects to Google APIs to authenticate and retrieve your Google Bus
 **Service:** Google OAuth 2.0 Token Server
 **Domain:** oauth2.googleapis.com
 **Purpose:** Exchange authorization codes for access tokens, refresh them, and revoke access
-**When used:** After authorization, for token refresh, and when you click "Revoke access"
-**Data sent:** Authorization code, Client ID, Client Secret
+**When used:** After authorization, for token refresh, when you click "Revoke access" and when you uninstall the plugin
+**Data sent:** Authorization code or refresh token, Client ID, Client Secret, redirect URI
 
 Google Terms of Service: https://policies.google.com/terms
 Google Privacy Policy: https://policies.google.com/privacy
@@ -122,13 +122,13 @@ Google Privacy Policy: https://policies.google.com/privacy
 **Service:** Google My Business Account Management API
 **Domain:** mybusinessaccountmanagement.googleapis.com
 **Purpose:** Retrieve your Google Business Profile accounts
-**When used:** During setup, when clicking "Refresh Locations"
+**When used:** During setup, when clicking "Refresh list"
 **Data sent:** Access token only
 
 **Service:** Google My Business Business Information API
 **Domain:** mybusinessbusinessinformation.googleapis.com
 **Purpose:** Retrieve the list of your business locations (name and title only), then the Google Maps link and the "Write a review" link of the selected location (used by the badge)
-**When used:** During setup and when clicking "Refresh Locations"; the links at the next synchronization after a change of location, or when opening the Widgets page if they are missing
+**When used:** During setup and when clicking "Refresh list"; the links at the next synchronization after a change of location, or when opening the Widgets page if they are missing
 **Data sent:** Access token, Account ID, Location ID
 
 **Service:** Google My Business API (v4)
@@ -139,7 +139,7 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 **Service:** Google user content (reviewer profile photos)
 **Domain:** googleusercontent.com, ggpht.com
-**Purpose:** Download the reviewers' profile photos once, to store them in your media library (no hotlinking)
+**Purpose:** Download the reviewers' profile photos once, to store them on your server, in the `uploads/gmb-reviews` folder (no hotlinking)
 **When used:** In the background after a synchronization, for new or changed photos
 **Data sent:** None (plain image download)
 
@@ -233,6 +233,10 @@ Google requires OAuth 2.0 credentials to access their APIs. This is a security r
 
 Up to 14 days. Send the access request right after creating your Google Cloud project (step 2 of the guide) and do the other steps while waiting. The setup checklist tells you when access is granted: a quota of 0 requests per minute means "not approved yet".
 
+= I get an error 406 or 403 when returning from Google. What can I do? =
+
+The firewall of your hosting (often ModSecurity) probably blocked the return to your site. Copy the full address of the error page, go back to **Google Reviews → Configuration**, open "Error 406 or 403 when returning from Google?" and paste it within 10 minutes. Never share this address publicly: it contains a temporary access code.
+
 = Can an AI assistant do the Google setup for me? =
 
 Yes, if your assistant can act in your browser (through a browser extension). The Documentation tab contains a prompt already filled in with your website and redirect URI: copy it and give it to the assistant. You sign in to Google yourself and approve each form before it is sent; the Client Secret is never pasted in the conversation.
@@ -310,7 +314,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * The corner radius setting now also applies to the review windows and the buttons: 0 squares everything, and the badge window follows the curve of its cards.
 * Automatic synchronization: reviews are now synchronized in the background (twice a day, daily or weekly, daily by default) using WP-Cron. Configure it in Google Reviews → Configuration → Automatic synchronization.
 * Reviews deleted on Google are now removed from your site; edited reviews are updated. Job titles and categories you assigned are kept.
-* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour).
+* The last and next synchronizations are shown on the Configuration and Reviews pages. If an automatic synchronization fails, the site administrator receives an email (at most one per hour, and the same error is not sent again for a week).
 
 **Security:**
 
@@ -319,7 +323,10 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Client secret and OAuth tokens are now encrypted with libsodium (authenticated encryption). Existing values are migrated automatically on the next admin page load.
 * The client secret is now decrypted only when talking to Google, never on regular page loads.
 * OAuth now uses PKCE (RFC 7636) and a per-user state; the deprecated `plus.business.manage` scope was removed.
-* "Revoke access" now also revokes the authorization at Google.
+* "Revoke access" now also revokes the authorization at Google, and so does uninstalling the plugin.
+* The "Show more" button can no longer be used to read reviews outside of the categories and the limit of its widget: the shortcode attributes it sends are signed.
+* The selected location must be one of the locations returned by Google.
+* The error log no longer stores review content, and nothing is kept in the database anymore.
 * Reviewer photos are only downloaded from Google image hosts, with a size limit and protection against requests to internal addresses.
 * Hardened: the review edit endpoint only accepts reviews, the shortcode `limit` is capped at 100, token requests have a timeout.
 
@@ -338,6 +345,8 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 **Guided setup:**
 
 * New setup checklist (Configuration and Documentation tabs) that ticks itself: credentials, Google connection, API access approved, APIs enabled, location, reviews imported, automatic synchronization.
+* New fallback when the firewall of your hosting (ModSecurity) blocks the return from Google with an error 406 or 403: paste the address of the error page in the Configuration tab to complete the connection.
+* A failed Google connection now shows the reason in the Configuration tab.
 * Google errors are now explained: an API not enabled (with a direct link to enable it), access not approved yet (quota of 0), expired connection, Google account without access to the profile.
 * Rewritten Documentation: prerequisites (profile verified for 60+ days, website, project number), access request first since Google takes up to 14 days, app publication to avoid a disconnection every 7 days, the three APIs to enable, up-to-date troubleshooting.
 * Ready-to-use prompt for an AI assistant that can act in the browser, filled in with your website and redirect URI, with a Copy button.
@@ -358,6 +367,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Reviewer photos are stored in WebP with their dimensions, scripts load deferred, and the review window reuses the card instead of duplicating every review in the page.
 * The next "Show more" batch is only preloaded when the button is about to be used, instead of on every page view.
 * No review query for a badge that opens the Google profile, and no needless counting for the slider.
+* Credentials, tokens and the location list are no longer loaded on every page of the site, only where they are used.
 
 **Bug Fixes:**
 
@@ -365,6 +375,11 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Fixed: the "API not authenticated" setup message was visible to visitors when no review was available; it is now shown to administrators only.
 * Fixed: reviews with an unspecified rating lowered the local average.
 * Fixed: refreshing the location list did not clear its cache on sites using a persistent object cache (Redis, Memcached).
+* Fixed: the photo of a deleted review stayed on the server (the cleanup looked for a JPG file, photos are stored in WebP).
+* Fixed: no confirmation was displayed after saving the credentials, the location or the synchronization frequency, or after connecting or revoking the Google account.
+* Fixed: accounts with more than 100 locations only showed the first 100.
+* Fixed: a failed automatic synchronization could send two emails, and one more at each new attempt.
+* Synchronization now reads up to 50 pages of reviews (10 before); beyond that, reviews deleted on Google are not removed from the site.
 
 **Compatibility:**
 

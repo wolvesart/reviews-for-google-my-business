@@ -172,7 +172,8 @@ function wgmbr_reviews_shortcode($atts) {
 
     // If not authenticated and no reviews exist: setup hint for administrators
     // only, nothing for visitors (an admin message must never show publicly)
-    if (!get_option('wgmbr_access_token') && wgmbr_get_total_reviews_count() === 0) {
+    // (review count first: it is cached, the token option is not autoloaded)
+    if (wgmbr_get_total_reviews_count() === 0 && !get_option('wgmbr_access_token')) {
         if (!current_user_can('manage_options')) {
             return '';
         }
@@ -322,8 +323,10 @@ function wgmbr_render_review_items($reviews, $is_modal = false) {
  * no capability. No nonce on purpose: pages embedding the shortcode are
  * typically served from page cache longer than a nonce lifetime, which would
  * break the button. The filters come from the saved widget; the only inputs
- * are the widget ID, the shortcode attributes (validated like the shortcode)
- * and the IDs already shown.
+ * are the widget ID, the shortcode attributes and the IDs already shown.
+ * The attributes are signed when the page is rendered (no expiry, see
+ * wgmbr_sign_widget_overrides): a visitor cannot send other ones to read
+ * reviews the widget does not display.
  */
 function wgmbr_load_more_reviews_ajax() {
     // phpcs:disable WordPress.Security.NonceVerification.Missing -- Read-only public endpoint, see docblock
@@ -340,11 +343,19 @@ function wgmbr_load_more_reviews_ajax() {
     if (isset($_POST['exclude']) && is_array($_POST['exclude'])) {
         $exclude = array_values(array_filter(array_map('absint', wp_unslash($_POST['exclude']))));
     }
+
+    $signature = isset($_POST['sig']) && is_scalar($_POST['sig']) ? sanitize_text_field(wp_unslash($_POST['sig'])) : '';
     // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     $settings = wgmbr_resolve_widget_settings($atts);
     if ($settings === null) {
         wp_send_json_error(array('message' => 'Unknown widget'), 404);
+    }
+
+    // VALIDATE: the attributes must be the ones written in the shortcode
+    if (!empty($settings['overrides'])
+        && !hash_equals(wgmbr_sign_widget_overrides($settings['widget_id'], $settings['overrides']), $signature)) {
+        wp_send_json_error(array('message' => 'Invalid attributes'), 403);
     }
 
     $limit = (int) $settings['limit'];

@@ -142,6 +142,7 @@ function wgmbr_enqueue_admin_assets($hook)
             'error' => esc_html__('Error:', 'reviews-for-google-my-business'),
             'copied' => esc_html__('Copied!', 'reviews-for-google-my-business'),
             'copyFailed' => esc_html__('Copy failed: select the text and press Ctrl+C (Cmd+C on Mac).', 'reviews-for-google-my-business'),
+            'invalidCallbackUrl' => esc_html__('This address does not contain the answer from Google. Copy the full address of the error page, including everything after the "?".', 'reviews-for-google-my-business'),
             'technicalDetails' => esc_html__('Technical details (Google response)', 'reviews-for-google-my-business'),
         )
     ));
@@ -409,7 +410,7 @@ function wgmbr_save_credentials()
     if (!empty($client_secret)) {
         // Encrypt the client secret before storing
         $encrypted_secret = wgmbr_encrypt($client_secret);
-        update_option('wgmbr_client_secret', $encrypted_secret);
+        update_option('wgmbr_client_secret', $encrypted_secret, false);
     }
 
     update_option('wgmbr_redirect_uri', $redirect_uri);
@@ -452,6 +453,24 @@ function wgmbr_save_location()
 
     // VALIDATE: Ensure neither is empty
     if (empty($account_id) || empty($location_id)) {
+        wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=error'));
+        exit;
+    }
+
+    // VALIDATE: only a location returned by Google for the connected account
+    // (both values end up in the path of the API requests)
+    $is_known = false;
+    foreach ((array) get_option('wgmbr_available_locations', array()) as $location) {
+        if (is_array($location)
+            && isset($location['account_id'], $location['location_id'])
+            && $location['account_id'] === $account_id
+            && $location['location_id'] === $location_id) {
+            $is_known = true;
+            break;
+        }
+    }
+
+    if (!$is_known) {
         wp_safe_redirect(admin_url('admin.php?page=wgmbr-settings&status=error'));
         exit;
     }

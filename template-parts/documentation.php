@@ -304,6 +304,11 @@ $wgmbr_doc_title = function ($number, $title) use ($wgmbr_doc_status) {
         </details>
 
         <details class="accordion-details">
+            <summary><?php esc_html_e('Error 406 "Not Acceptable" or 403 when returning from Google', 'reviews-for-google-my-business'); ?></summary>
+            <p><?php esc_html_e('The firewall of your hosting (often ModSecurity) probably blocked the return to your site. Copy the full address of the error page, then paste it in the Configuration tab, under "Error 406 or 403 when returning from Google?", within 10 minutes. Never share this address: it contains a temporary access code.', 'reviews-for-google-my-business'); ?></p>
+        </details>
+
+        <details class="accordion-details">
             <summary><?php esc_html_e('The connection stops working after 7 days', 'reviews-for-google-my-business'); ?></summary>
             <p><?php esc_html_e('Your app is still in "Testing" mode. Publish it (step 3), then click "Re-authenticate" in the Configuration tab.', 'reviews-for-google-my-business'); ?></p>
         </details>

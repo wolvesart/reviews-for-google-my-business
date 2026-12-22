@@ -5,7 +5,7 @@ wgmbr_get_template_parts('template-parts/components/notice', [
     'title' => __("How to use a shortcode in WordPress?", 'reviews-for-google-my-business'),
     'body' => __("
 <p>A shortcode is a small piece of code in brackets that allows you to display specific content on your site.</p>
-<h4>Using it's very simple</h4>
+<h4>It is very simple to use</h4>
 <ol>
 <li>Copy the shortcode</li>
 <li>Open the page or post where you want to display your reviews</li>

@@ -11,6 +11,42 @@
     }
   }
 
+  // Label + input + button on one line: same look as a .form-table row
+  // (Client ID…), without its column width and cell padding
+  .inline-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+
+    label {
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    input {
+      flex: 0 1 25em;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .button {
+      flex-shrink: 0;
+    }
+
+    // Same breakpoint as WordPress' .form-table
+    @media screen and (max-width: 782px) {
+      flex-direction: column;
+      align-items: stretch;
+
+      input {
+        flex-basis: auto;
+      }
+    }
+  }
+
   // Input + color: GitBook-like picker button — [swatch] #HEX in a rounded
   // bordered pill. Clicking the swatch (or the pill) opens the native browser
   // color picker, the hex value stays editable inline (sync in admin.js)

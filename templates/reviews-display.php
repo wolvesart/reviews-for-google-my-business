@@ -105,7 +105,8 @@ $wgmbr_summary = $data['summary'];
             <div class="gmb-reviews-items-wrapper">
                 <div class="gmb-reviews-items gmb-reviews-<?php echo esc_attr($wgmbr_layout); ?>"
                      data-widget="<?php echo absint($wgmbr_settings['widget_id']); ?>"
-                     data-atts="<?php echo esc_attr(wp_json_encode((object) $wgmbr_settings['overrides'])); ?>">
+                     data-atts="<?php echo esc_attr(wp_json_encode((object) $wgmbr_settings['overrides'])); ?>"
+                     data-sig="<?php echo esc_attr(wgmbr_sign_widget_overrides($wgmbr_settings['widget_id'], $wgmbr_settings['overrides'])); ?>">
                     <?php
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML built from templates/review-card.php where every value is escaped
                     echo wgmbr_render_review_items($data['reviews']);
