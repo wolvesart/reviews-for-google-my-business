@@ -42,7 +42,7 @@ function wgmbr_add_admin_menu()
         'manage_options',
         'wgmbr-manage-reviews',
         'wgmbr_manage_reviews_page',
-        'dashicons-star-filled',
+        wgmbr_menu_icon(),
         30
     );
 

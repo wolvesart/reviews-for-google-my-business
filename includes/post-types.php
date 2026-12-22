@@ -61,7 +61,7 @@ function wgmbr_register_review_post_type() {
         'has_archive'           => false,
         'hierarchical'          => false,
         'menu_position'         => null,
-        'menu_icon'             => 'dashicons-star-filled',
+        'menu_icon'             => wgmbr_menu_icon(),
         'supports'              => array('title', 'editor', 'custom-fields'),
         // Not exposed in the REST API: the native UI is hidden and the plugin
         // reads/writes reviews server-side only

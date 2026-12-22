@@ -707,6 +707,18 @@ function wgmbr_send_error_notification($context, $message, $data = array()) {
 }
 
 /**
+ * Icon of the plugin in the admin menu: the star of the WordPress icon
+ * library (7.2+), or its Dashicon on older versions
+ *
+ * @return string
+ */
+function wgmbr_menu_icon() {
+    $icon = 'core-admin/star-filled';
+
+    return (function_exists('wp_is_valid_icon_name') && wp_is_valid_icon_name($icon)) ? $icon : 'dashicons-star-filled';
+}
+
+/**
  * Version string of a plugin asset, for cache busting
  *
  * The file modification time changes at every build, so browsers and page

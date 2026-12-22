@@ -335,6 +335,7 @@ Visitors never trigger a request to Google: reviews are displayed from your data
 * Widgets have their own menu entry: Google Reviews → Widgets.
 * The editor only shows the settings that apply to the chosen layout (for example no "Show more" color for the slider), and the accent color explains what it changes for each layout.
 * Star ratings are shown as icons in the reviews list of the admin.
+* The admin menu uses the star of the new WordPress icon library (WordPress 7.2 and later; the previous icon is kept on older versions).
 * Harmonized text sizes in the review cards (review, name and job title).
 * The "Leave a review" button of the badge window appears as soon as the link of your Google profile is known; the Widgets page fetches it if needed.
 * Faster synchronization: reviews unchanged on Google are skipped without any database write.
